@@ -1,186 +1,169 @@
-import { useState, useRef, useEffect } from 'react';
-import { gsap } from 'gsap';
+import { useState, useRef, useEffect } from "react";
+import { gsap } from "gsap";
+import { FiChevronRight } from "react-icons/fi";
 
-import './BubbleMenu.css';
+import "./BubbleMenu.css";
 
 const DEFAULT_ITEMS = [
   {
-    label: 'home',
-    href: '#',
-    ariaLabel: 'Home',
-    rotation: -8,
-    hoverStyles: { bgColor: '#3b82f6', textColor: '#ffffff' }
+    id: "discover",
+    label: "Find Perfect Bike",
+    href: "#discover",
+    ariaLabel: "Find Perfect Bike",
   },
   {
-    label: 'about',
-    href: '#',
-    ariaLabel: 'About',
-    rotation: 8,
-    hoverStyles: { bgColor: '#10b981', textColor: '#ffffff' }
+    id: "compare",
+    label: "Compare",
+    href: "#compare",
+    ariaLabel: "Compare",
   },
   {
-    label: 'projects',
-    href: '#',
-    ariaLabel: 'Documentation',
-    rotation: 8,
-    hoverStyles: { bgColor: '#f59e0b', textColor: '#ffffff' }
+    id: "about",
+    label: "About",
+    href: "#about",
+    ariaLabel: "About",
   },
-  {
-    label: 'blog',
-    href: '#',
-    ariaLabel: 'Blog',
-    rotation: 8,
-    hoverStyles: { bgColor: '#ef4444', textColor: '#ffffff' }
-  },
-  {
-    label: 'contact',
-    href: '#',
-    ariaLabel: 'Contact',
-    rotation: -8,
-    hoverStyles: { bgColor: '#8b5cf6', textColor: '#ffffff' }
-  }
 ];
 
 export default function BubbleMenu({
   isMenuOpen,
-  menuBg = '#fff',
-  menuContentColor = '#111',
-  useFixedPosition = false,
+  onClose,
   items,
-  animationEase = 'back.out(1.5)',
-  animationDuration = 0.5,
-  staggerDelay = 0.12
+  activeTab = "",
+  animationEase = "back.out(1.4)",
+  animationDuration = 0.36,
+  staggerDelay = 0.06,
 }) {
-  const [showOverlay, setShowOverlay] = useState(false);
-
-  const overlayRef = useRef(null);
+  const [isRendered, setIsRendered] = useState(isMenuOpen);
+  const panelRef = useRef(null);
   const bubblesRef = useRef([]);
   const labelRefs = useRef([]);
 
-  useEffect(() => {
-    if (isMenuOpen) {
-      setShowOverlay(true);
-    }
-  }, [isMenuOpen]);
+  // Render immediately when opening so GSAP can animate in
+  if (isMenuOpen && !isRendered) {
+    setIsRendered(true);
+  }
 
   const menuItems = items?.length ? items : DEFAULT_ITEMS;
 
   useEffect(() => {
-    const overlay = overlayRef.current;
+    const panel = panelRef.current;
     const bubbles = bubblesRef.current.filter(Boolean);
     const labels = labelRefs.current.filter(Boolean);
 
-    if (!overlay || !bubbles.length) return;
+    if (!panel || !bubbles.length) return;
 
     if (isMenuOpen) {
-      gsap.set(overlay, { display: 'flex' });
-      gsap.killTweensOf([...bubbles, ...labels]);
-      gsap.set(bubbles, { scale: 0, transformOrigin: '50% 50%' });
-      gsap.set(labels, { y: 24, autoAlpha: 0 });
+      gsap.killTweensOf([panel, ...bubbles, ...labels]);
+      gsap.fromTo(
+        panel,
+        { opacity: 0, y: -12, scale: 0.96 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.24, ease: "power2.out" }
+      );
+      gsap.set(bubbles, { opacity: 0, y: 12, scale: 0.95 });
+      gsap.set(labels, { opacity: 0, x: -6 });
 
       bubbles.forEach((bubble, i) => {
-        const delay = i * staggerDelay + gsap.utils.random(-0.05, 0.05);
-        const tl = gsap.timeline({ delay });
-
-        tl.to(bubble, {
+        const delay = 0.05 + i * staggerDelay;
+        gsap.to(bubble, {
+          opacity: 1,
+          y: 0,
           scale: 1,
           duration: animationDuration,
-          ease: animationEase
+          delay,
+          ease: animationEase,
         });
         if (labels[i]) {
-          tl.to(
-            labels[i],
-            {
-              y: 0,
-              autoAlpha: 1,
-              duration: animationDuration,
-              ease: 'power3.out'
-            },
-            `-=${animationDuration * 0.9}`
-          );
+          gsap.to(labels[i], {
+            opacity: 1,
+            x: 0,
+            duration: 0.26,
+            delay: delay + 0.04,
+            ease: "power2.out",
+          });
         }
       });
-    } else if (showOverlay) {
-      gsap.killTweensOf([...bubbles, ...labels]);
-      gsap.to(labels, {
-        y: 24,
-        autoAlpha: 0,
-        duration: 0.2,
-        ease: 'power3.in'
-      });
+    } else if (isRendered) {
+      gsap.killTweensOf([panel, ...bubbles, ...labels]);
       gsap.to(bubbles, {
-        scale: 0,
+        opacity: 0,
+        y: -8,
+        scale: 0.96,
+        duration: 0.16,
+        stagger: 0.03,
+        ease: "power2.in",
+      });
+      gsap.to(panel, {
+        opacity: 0,
+        y: -10,
+        scale: 0.97,
         duration: 0.2,
-        ease: 'power3.in',
+        delay: 0.04,
+        ease: "power2.in",
         onComplete: () => {
-          gsap.set(overlay, { display: 'none' });
-          setShowOverlay(false);
-        }
+          setIsRendered(false);
+        },
       });
     }
-  }, [isMenuOpen, showOverlay, animationEase, animationDuration, staggerDelay]);
+  }, [isMenuOpen, isRendered, animationEase, animationDuration, staggerDelay]);
 
-  useEffect(() => {
-    const handleResize = () => {
-      if (isMenuOpen) {
-        const bubbles = bubblesRef.current.filter(Boolean);
-        const isDesktop = window.innerWidth >= 900;
-
-        bubbles.forEach((bubble, i) => {
-          const item = menuItems[i];
-          if (bubble && item) {
-            const rotation = isDesktop ? (item.rotation ?? 0) : 0;
-            gsap.set(bubble, { rotation });
-          }
-        });
-      }
-    };
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [isMenuOpen, menuItems]);
+  if (!isRendered) return null;
 
   return (
     <>
-      {showOverlay && (
-        <div
-          ref={overlayRef}
-          className={`bubble-menu-items ${useFixedPosition ? 'fixed' : 'absolute'}`}
-          aria-hidden={!isMenuOpen}
-        >
-          <ul className="pill-list" role="menu" aria-label="Menu links">
-            {menuItems.map((item, idx) => (
-              <li key={idx} role="none" className="pill-col">
+      <div
+        className={`bubble-backdrop ${isMenuOpen ? "open" : ""}`}
+        aria-hidden="true"
+        onClick={onClose}
+      />
+      <div
+        ref={panelRef}
+        className="bubble-menu-items"
+        aria-hidden={!isMenuOpen}
+      >
+        <ul className="pill-list" role="menu" aria-label="Menu links">
+          {menuItems.map((item, idx) => {
+            const isActive = item.id ? activeTab === item.id : false;
+            return (
+              <li key={item.id || item.label || idx} role="none" className="pill-col">
                 <a
                   role="menuitem"
                   href={item.href}
                   aria-label={item.ariaLabel || item.label}
-                  className="pill-link" onClick={item.onClick}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`pill-link ${isActive ? "active" : ""}`}
                   style={{
-                    '--item-rot': `${item.rotation ?? 0}deg`,
-                    '--pill-bg': menuBg,
-                    '--pill-color': menuContentColor,
-                    '--hover-bg': item.hoverStyles?.bgColor || '#f3f4f6',
-                    '--hover-color': item.hoverStyles?.textColor || menuContentColor
+                    "--hover-bg": item.hoverStyles?.bgColor || "rgba(82, 39, 255, 0.28)",
+                    "--hover-color": item.hoverStyles?.textColor || "#ffffff",
                   }}
-                  ref={el => {
-                    if (el) bubblesRef.current[idx] = el;
+                  onClick={item.onClick}
+                  ref={(el) => {
+                    bubblesRef.current[idx] = el;
                   }}
                 >
                   <span
                     className="pill-label"
-                    ref={el => {
-                      if (el) labelRefs.current[idx] = el;
+                    ref={(el) => {
+                      labelRefs.current[idx] = el;
                     }}
                   >
-                    {item.label}
+                    {item.icon && (
+                      <span className="pill-icon" aria-hidden="true">
+                        {item.icon}
+                      </span>
+                    )}
+                    <span className="pill-text">{item.label}</span>
+                    {item.badge > 0 && (
+                      <span className="pill-badge">{item.badge}</span>
+                    )}
                   </span>
+                  <FiChevronRight className="pill-chevron" aria-hidden="true" />
                 </a>
               </li>
-            ))}
-          </ul>
-        </div>
-      )}
+            );
+          })}
+        </ul>
+      </div>
     </>
   );
 }

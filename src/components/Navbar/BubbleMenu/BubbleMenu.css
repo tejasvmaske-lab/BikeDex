@@ -1,268 +1,158 @@
-.bubble-menu {
-  left: 0;
-  right: 0;
-  top: 2em;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 0 2em;
-  pointer-events: none;
-  z-index: 99;
-}
-
-.bubble-menu.fixed {
+.bubble-backdrop {
   position: fixed;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  height: 100vh;
+  background: rgba(5, 8, 15, 0.58);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 998;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
 }
 
-.bubble-menu.absolute {
-  position: absolute;
-}
-
-.bubble-menu .bubble {
-  --bubble-size: 48px;
-  width: var(--bubble-size);
-  height: var(--bubble-size);
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.bubble-backdrop.open {
+  opacity: 1;
   pointer-events: auto;
-}
-
-.bubble-menu .logo-bubble,
-.bubble-menu .toggle-bubble {
-  will-change: transform;
-}
-
-.bubble-menu .logo-bubble {
-  width: auto;
-  min-height: var(--bubble-size);
-  height: var(--bubble-size);
-  padding: 0 16px;
-  border-radius: calc(var(--bubble-size) / 2);
-  gap: 8px;
-}
-
-.bubble-menu .toggle-bubble {
-  width: var(--bubble-size);
-  height: var(--bubble-size);
-}
-
-.bubble-menu .bubble-logo {
-  max-height: 60%;
-  max-width: 100%;
-  object-fit: contain;
-  display: block;
-}
-
-.bubble-menu .logo-content {
-  --logo-max-height: 60%;
-  --logo-max-width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 120px;
-  height: 100%;
-}
-
-.bubble-menu .logo-content > .bubble-logo,
-.bubble-menu .logo-content > img,
-.bubble-menu .logo-content > svg {
-  max-height: var(--logo-max-height);
-  max-width: var(--logo-max-width);
-}
-
-.bubble-menu .menu-btn {
-  border: none;
-  background: #fff;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-}
-
-.bubble-menu .menu-line {
-  width: 26px;
-  height: 2px;
-  background: #111;
-  border-radius: 2px;
-  display: block;
-  margin: 0 auto;
-  transition:
-    transform 0.3s ease,
-    opacity 0.3s ease;
-  transform-origin: center;
-}
-
-.bubble-menu .menu-line + .menu-line {
-  margin-top: 6px;
-}
-
-.bubble-menu .menu-btn.open .menu-line:first-child {
-  transform: translateY(4px) rotate(45deg);
-}
-
-.bubble-menu .menu-btn.open .menu-line:last-child {
-  transform: translateY(-4px) rotate(-45deg);
-}
-
-@media (min-width: 768px) {
-  .bubble-menu .bubble {
-    --bubble-size: 56px;
-  }
-
-  .bubble-menu .logo-bubble {
-    padding: 0 16px;
-  }
 }
 
 .bubble-menu-items {
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  z-index: 98;
-}
-
-.bubble-menu-items.fixed {
-  position: fixed;
-}
-
-.bubble-menu-items.absolute {
-  position: absolute;
+  top: calc(100% + 14px);
+  left: 0;
+  right: 0;
+  z-index: 999;
+  padding: 14px;
+  border-radius: 26px;
+  background: rgba(13, 17, 23, 0.94);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    0 0 36px rgba(82, 39, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transform-origin: top center;
 }
 
 .bubble-menu-items .pill-list {
   list-style: none;
   margin: 0;
-  padding: 0 24px;
+  padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0;
-  row-gap: 4px;
+  flex-direction: column;
+  gap: 10px;
   width: 100%;
-  max-width: 1600px;
-  margin-left: auto;
-  margin-right: auto;
-  pointer-events: auto;
-  justify-content: stretch;
 }
 
-.bubble-menu-items .pill-list .pill-spacer {
+.bubble-menu-items .pill-col {
   width: 100%;
-  height: 0;
-  pointer-events: none;
-}
-
-.bubble-menu-items .pill-list .pill-col {
-  display: flex;
-  justify-content: center;
-  align-items: stretch;
-  flex: 0 0 calc(100% / 3);
-  box-sizing: border-box;
-}
-
-.bubble-menu-items .pill-list .pill-col:nth-child(4):nth-last-child(2) {
-  margin-left: calc(100% / 6);
-}
-
-.bubble-menu-items .pill-list .pill-col:nth-child(4):last-child {
-  margin-left: calc(100% / 3);
 }
 
 .bubble-menu-items .pill-link {
-  --pill-bg: #ffffff;
-  --pill-color: #111;
-  --pill-border: rgba(0, 0, 0, 0.12);
-  --item-rot: 0deg;
-  --pill-min-h: 160px;
-  --hover-bg: #f3f4f6;
-  --hover-color: #111;
   width: 100%;
-  min-height: var(--pill-min-h);
-  padding: clamp(1.5rem, 3vw, 8rem) 0;
-  font-size: clamp(1.5rem, 4vw, 4rem);
-  font-weight: 400;
-  line-height: 0;
+  min-height: 58px;
+  padding: 14px 18px;
   border-radius: 999px;
-  background: var(--pill-bg);
-  color: var(--pill-color);
-  text-decoration: none;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
-  justify-content: center;
-  position: relative;
-  transition:
-    background 0.3s ease,
-    color 0.3s ease;
-  will-change: transform;
+  justify-content: space-between;
+  gap: 12px;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #e2e8f0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   box-sizing: border-box;
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.bubble-menu-items .pill-link:hover,
+.bubble-menu-items .pill-link:focus-visible {
+  background: var(--hover-bg, rgba(82, 39, 255, 0.25));
+  border-color: rgba(139, 92, 246, 0.6);
+  color: var(--hover-color, #ffffff);
+  outline: none;
+}
+
+.bubble-menu-items .pill-link.active {
+  background: linear-gradient(135deg, rgba(82, 39, 255, 0.55), rgba(255, 107, 0, 0.36));
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  box-shadow: 0 0 22px rgba(82, 39, 255, 0.35);
+}
+
+.bubble-menu-items .pill-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bubble-menu-items .pill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #c4b5fd;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.bubble-menu-items .pill-link.active .pill-icon {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.bubble-menu-items .pill-text {
   white-space: nowrap;
   overflow: hidden;
-  height: 10px;
+  text-overflow: ellipsis;
 }
 
-@media (min-width: 900px) {
-  .bubble-menu-items .pill-link {
-    transform: rotate(var(--item-rot));
-  }
-
-  .bubble-menu-items .pill-link:hover {
-    transform: rotate(var(--item-rot)) scale(1.06);
-    background: var(--hover-bg);
-    color: var(--hover-color);
-  }
-
-  .bubble-menu-items .pill-link:active {
-    transform: rotate(var(--item-rot)) scale(0.94);
-  }
+.bubble-menu-items .pill-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ff6b00;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
-.bubble-menu-items .pill-link .pill-label {
-  display: inline-block;
-  will-change: transform, opacity;
-  height: 1.2em;
-  line-height: 1.2;
+.bubble-menu-items .pill-chevron {
+  font-size: 1.05rem;
+  color: #94a3b8;
+  flex-shrink: 0;
+  transition: transform 0.2s ease, color 0.2s ease;
 }
 
-@media (max-width: 899px) {
+.bubble-menu-items .pill-link:hover .pill-chevron,
+.bubble-menu-items .pill-link.active .pill-chevron {
+  color: #ffffff;
+  transform: translateX(2px);
+}
+
+@media (min-width: 769px) {
+  .bubble-backdrop,
   .bubble-menu-items {
-    padding-top: 0px;
-    align-items: flex-start;
-    padding-top: 120px;
-  }
-
-  .bubble-menu-items .pill-list {
-    row-gap: 16px;
-  }
-
-  .bubble-menu-items .pill-list .pill-col {
-    flex: 0 0 100%;
-    margin-left: 0 !important;
-    overflow: visible;
-  }
-
-  .bubble-menu-items .pill-link {
-    font-size: clamp(1.2rem, 3vw, 4rem);
-    padding: clamp(1rem, 2vw, 2rem) 0;
-    min-height: 80px;
-  }
-
-  .bubble-menu-items .pill-link:hover {
-    transform: scale(1.06);
-    background: var(--hover-bg);
-    color: var(--hover-color);
-  }
-
-  .bubble-menu-items .pill-link:active {
-    transform: scale(0.94);
+    display: none;
   }
 }
