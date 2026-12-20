@@ -1,5 +1,5 @@
 import "./Compare.css";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   FiPlus,
@@ -11,6 +11,7 @@ import {
   FiRefreshCw,
   FiDatabase,
   FiCheck,
+  FiExternalLink,
 } from "react-icons/fi";
 import BlurText from "../components/BlurText/BlurText";
 import {
@@ -24,28 +25,33 @@ const MIN_SLOTS = 2;
 const INITIAL_SLOTS = 3;
 const MAX_SLOTS = 5;
 
-const OVERVIEW_ROWS = [
-  { key: "category", label: "Category", type: "badge" },
-  { key: "price_segment", label: "Price Segment", type: "text" },
-  { key: "price_inr", label: "Price (INR)", type: "currency", best: "min" },
-  { key: "overall_score", label: "Overall Score", type: "overall", best: "max" },
-];
-
 const ENGINE_ROWS = [
   { key: "engine_cc", label: "Engine Displacement", unit: "cc", best: "max", decimals: 0 },
   { key: "power_bhp", label: "Max Power", unit: "bhp", best: "max", decimals: 1 },
   { key: "torque_nm", label: "Max Torque", unit: "Nm", best: "max", decimals: 1 },
+  { key: "cylinders", label: "Cylinders", type: "text" },
+  { key: "cooling_system", label: "Cooling System", type: "text" },
+  { key: "transmission", label: "Transmission", type: "text" },
   { key: "top_speed_kmph", label: "Top Speed", unit: "km/h", best: "max", decimals: 0 },
   { key: "mileage_kmpl", label: "Mileage", unit: "km/l", best: "max", decimals: 1 },
 ];
 
 const DIMENSION_ROWS = [
   { key: "weight_kg", label: "Kerb Weight", unit: "kg", best: "min", decimals: 0 },
+  { key: "seat_height_mm", label: "Seat Height", unit: "mm", best: null, decimals: 0 },
   { key: "ground_clearance_mm", label: "Ground Clearance", unit: "mm", best: "max", decimals: 0 },
   { key: "fuel_tank_l", label: "Fuel Tank", unit: "L", best: "max", decimals: 1 },
-  { key: "seat_height_mm", label: "Seat Height", unit: "mm", best: null, decimals: 0 },
-  { key: "recommended_min_height_cm", label: "Recommended Min Height", unit: "cm", best: null, decimals: 0 },
-  { key: "riding_posture", label: "Riding Posture", type: "text" },
+];
+
+const BRAKE_WHEEL_ROWS = [
+  { key: "front_brake", label: "Front Brake", type: "text" },
+  { key: "rear_brake", label: "Rear Brake", type: "text" },
+  { key: "wheel_type", label: "Wheel Type", type: "text" },
+];
+
+const GENERAL_INFO_ROWS = [
+  { key: "category", label: "Category", type: "badge" },
+  { key: "release_date", label: "Release Date", type: "date" },
 ];
 
 const SCORE_ROWS = [
@@ -58,6 +64,22 @@ const SCORE_ROWS = [
   { key: "pillion_comfort_score", label: "Pillion Comfort", color: "#fb923c", best: "max" },
   { key: "ownership_difficulty", label: "Ownership Difficulty", color: "#f43f5e", best: "min" },
 ];
+
+const ACCORDION_SECTIONS = [
+  { id: "engine", title: "Engine & Performance", rows: ENGINE_ROWS, kind: "spec" },
+  { id: "dimensions", title: "Dimensions & Weight", rows: DIMENSION_ROWS, kind: "spec" },
+  { id: "brakes", title: "Brakes & Wheels", rows: BRAKE_WHEEL_ROWS, kind: "spec" },
+  { id: "general", title: "General Info", rows: GENERAL_INFO_ROWS, kind: "spec" },
+  { id: "scores", title: "BikeDex Scores (1–10)", rows: SCORE_ROWS, kind: "score" },
+];
+
+const DEFAULT_EXPANDED_SECTIONS = {
+  engine: true,
+  dimensions: false,
+  brakes: false,
+  general: false,
+  scores: false,
+};
 
 function getBikeKey(bike) {
   if (!bike) return "";
@@ -74,6 +96,103 @@ function formatNumber(val, decimals = 0) {
   if (!Number.isFinite(num)) return "—";
   if (decimals === 0) return Math.round(num).toLocaleString("en-IN");
   return Number.isInteger(num) ? String(num) : num.toFixed(decimals).replace(/\.0$/, "");
+}
+
+function formatCompactINR(amount) {
+  const num = Number(amount);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  if (num >= 10000000) {
+    return `₹${(num / 10000000).toFixed(2).replace(/\.00$/, "")}Cr`;
+  }
+  if (num >= 100000) {
+    return `₹${(num / 100000).toFixed(2).replace(/\.00$/, "")}L`;
+  }
+  return formatINR(num);
+}
+
+function formatPriceRange(bike) {
+  if (!bike) return "—";
+  const low = isPresent(bike.price_low) ? Number(bike.price_low) : NaN;
+  const high = isPresent(bike.price_high) ? Number(bike.price_high) : NaN;
+  const hasLow = Number.isFinite(low) && low > 0;
+  const hasHigh = Number.isFinite(high) && high > 0;
+
+  if (hasLow && hasHigh) {
+    const lowStr = formatCompactINR(Math.min(low, high));
+    const highStr = formatCompactINR(Math.max(low, high));
+    return low === high ? lowStr : `${lowStr} – ${highStr}`;
+  }
+  if (hasLow) return formatCompactINR(low);
+  if (hasHigh) return formatCompactINR(high);
+
+  if (isPresent(bike.price_inr) && Number(bike.price_inr) > 0) {
+    return formatINR(bike.price_inr);
+  }
+  return "—";
+}
+
+function formatReleaseDate(val) {
+  if (!isPresent(val)) return "—";
+  const str = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+    const parsed = new Date(str);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+    }
+  }
+  return str;
+}
+
+function isSafeUrl(val) {
+  if (!isPresent(val)) return false;
+  const str = String(val).trim();
+  return /^https?:\/\//i.test(str);
+}
+
+function BikeHeaderImage({ imageUrl, brand, model }) {
+  const [failed, setFailed] = useState(false);
+  const hasImage = isPresent(imageUrl) && !failed;
+
+  if (!hasImage) {
+    return (
+      <div className="matrix-bike-img-placeholder" aria-label={`${brand} ${model} image unavailable`}>
+        <svg
+          className="matrix-bike-placeholder-icon"
+          viewBox="0 0 64 40"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <circle cx="14" cy="29" r="8" stroke="currentColor" strokeWidth="2.4" />
+          <circle cx="50" cy="29" r="8" stroke="currentColor" strokeWidth="2.4" />
+          <path
+            d="M14 29L25 14H36L43 21H50M25 14L29 29H41L46 19M35 10H41"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <span>No Image</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="matrix-bike-img-wrap">
+      <img
+        src={String(imageUrl).trim()}
+        alt={`${brand} ${model}`}
+        className="matrix-bike-img"
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
 }
 
 function createEmptySlot(slotId) {
@@ -214,8 +333,8 @@ function BikeSlotSelector({
         <h4 className="cmp-filled-model">{bike.model}</h4>
 
         <div className="cmp-filled-meta">
-          <span className="cmp-filled-cat">{bike.category}</span>
-          <span className="cmp-filled-price">{formatINR(bike.price_inr)}</span>
+          <span className="cmp-filled-cat">{bike.category || "—"}</span>
+          <span className="cmp-filled-price">{formatPriceRange(bike)}</span>
         </div>
       </motion.div>
     );
@@ -412,6 +531,163 @@ function BikeSlotSelector({
   );
 }
 
+function renderSpecCellValue(bike, row) {
+  const raw = bike[row.key];
+  if (!isPresent(raw)) {
+    return <span className="null-val">—</span>;
+  }
+
+  if (row.type === "badge") {
+    return <span className="matrix-cat-pill">{raw}</span>;
+  }
+
+  if (row.type === "date") {
+    return <span>{formatReleaseDate(raw)}</span>;
+  }
+
+  if (row.type === "link") {
+    if (!isSafeUrl(raw)) return <span className="null-val">—</span>;
+    return (
+      <a
+        href={String(raw).trim()}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="matrix-source-link"
+      >
+        <span>View</span>
+        <FiExternalLink aria-hidden="true" />
+      </a>
+    );
+  }
+
+  if (row.type === "text") {
+    return <span>{String(raw)}</span>;
+  }
+
+  const num = Number(raw);
+  if (!Number.isFinite(num)) {
+    return <span className="null-val">—</span>;
+  }
+
+  return (
+    <>
+      <strong>{formatNumber(raw, row.decimals)}</strong>{" "}
+      {row.unit && <span className="matrix-unit">{row.unit}</span>}
+    </>
+  );
+}
+
+function FragmentGroup({
+  section,
+  isExpanded,
+  onToggle,
+  selectedBikes,
+  getWinnerValue,
+  isWinner,
+}) {
+  return (
+    <Fragment>
+      <tr className={`matrix-group-row ${isExpanded ? "expanded" : "collapsed"}`} onClick={onToggle}>
+        <td className="sticky-col matrix-group-label">
+          <button
+            type="button"
+            className="matrix-group-toggle"
+            aria-expanded={isExpanded}
+            aria-controls={`matrix-section-${section.id}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle();
+            }}
+          >
+            <span
+              className={`matrix-chevron ${isExpanded ? "open" : ""}`}
+              aria-hidden="true"
+            >
+              ►
+            </span>
+            <span className="matrix-group-title">{section.title}</span>
+          </button>
+        </td>
+        <td
+          className="matrix-group-spacer"
+          colSpan={selectedBikes.length}
+          aria-hidden="true"
+        />
+      </tr>
+
+      <AnimatePresence initial={false}>
+        {isExpanded &&
+          section.rows.map((row, rowIdx) => {
+            const winnerVal = getWinnerValue(row);
+            return (
+              <motion.tr
+                key={`${section.id}-${row.key}`}
+                id={rowIdx === 0 ? `matrix-section-${section.id}` : undefined}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.16 }}
+              >
+                <td className="sticky-col matrix-label">{row.label}</td>
+                {selectedBikes.map((bike) => {
+                  const won = isWinner(bike, row, winnerVal);
+
+                  if (section.kind === "score") {
+                    const raw = bike[row.key];
+                    const valid = isPresent(raw) && Number.isFinite(Number(raw));
+                    const num = valid ? Number(raw) : 0;
+                    const pct = Math.min(100, Math.max(0, (num / 10) * 100));
+
+                    return (
+                      <td
+                        key={getBikeKey(bike)}
+                        className={won ? "winner-cell" : ""}
+                      >
+                        {!valid ? (
+                          <span className="null-val">—</span>
+                        ) : (
+                          <div className="matrix-score-cell">
+                            <div className="matrix-score-meta">
+                              <strong>
+                                {Number.isInteger(num) ? num : num.toFixed(1)}
+                              </strong>
+                              <span>/10</span>
+                            </div>
+                            <div className="matrix-score-track">
+                              <motion.div
+                                className="matrix-score-fill"
+                                initial={{ width: 0 }}
+                                animate={{ width: `${pct}%` }}
+                                transition={{
+                                  duration: 0.55,
+                                  ease: [0.22, 1, 0.36, 1],
+                                }}
+                                style={{ background: row.color }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </td>
+                    );
+                  }
+
+                  return (
+                    <td
+                      key={getBikeKey(bike)}
+                      className={won ? "winner-cell" : ""}
+                    >
+                      {renderSpecCellValue(bike, row)}
+                    </td>
+                  );
+                })}
+              </motion.tr>
+            );
+          })}
+      </AnimatePresence>
+    </Fragment>
+  );
+}
+
 function Compare({
   slots: externalSlots,
   setSlots: externalSetSlots,
@@ -429,10 +705,20 @@ function Compare({
   const slotCounterRef = externalCounterRef ?? internalCounterRef;
 
   const [highlightBest, setHighlightBest] = useState(true);
+  const [expandedSections, setExpandedSections] = useState(() => ({
+    ...DEFAULT_EXPANDED_SECTIONS,
+  }));
   const [catalogSource, setCatalogSource] = useState(null);
   const [catalogCount, setCatalogCount] = useState(0);
   const [apiError, setApiError] = useState(null);
   const [duplicateCountMap, setDuplicateCountMap] = useState(() => new Map());
+
+  const toggleSection = (sectionId) => {
+    setExpandedSections((prev) => ({
+      ...prev,
+      [sectionId]: !prev[sectionId],
+    }));
+  };
 
   const applyCatalogData = useCallback(
     (bikes, source) => {
@@ -461,7 +747,10 @@ function Compare({
           const needsHydration =
             slot.bike.engine_cc === undefined ||
             slot.bike.engine_cc === null ||
-            slot.bike.engine_cc === 0;
+            slot.bike.engine_cc === 0 ||
+            !("image_url" in slot.bike) ||
+            !("price_low" in slot.bike) ||
+            !("front_brake" in slot.bike);
           if (!needsHydration) return slot;
 
           const bk = String(slot.bike.brand || "").trim().toLowerCase();
@@ -724,12 +1013,12 @@ function Compare({
                     <th className="sticky-col matrix-corner">Specification</th>
                     {selectedBikes.map((bike) => (
                       <th key={getBikeKey(bike)} className="matrix-bike-col">
-                        <div className="matrix-head-top">
-                          <span className="matrix-brand">{bike.brand}</span>
+                        <div className="matrix-bike-card">
                           <button
                             type="button"
                             className="matrix-remove-mini"
                             aria-label={`Remove ${bike.brand} ${bike.model}`}
+                            title="Remove bike"
                             onClick={() => {
                               const found = slots.find(
                                 (s) => s.bike && getBikeKey(s.bike) === getBikeKey(bike)
@@ -739,162 +1028,43 @@ function Compare({
                           >
                             <FiX />
                           </button>
+
+                          <BikeHeaderImage
+                            key={bike.image_url || "no-img"}
+                            imageUrl={bike.image_url}
+                            brand={bike.brand}
+                            model={bike.model}
+                          />
+
+                          <div className="matrix-bike-meta">
+                            <span className="matrix-brand">{bike.brand || "—"}</span>
+                            <div className="matrix-model">{bike.model || "—"}</div>
+                            <span className="matrix-cat-pill matrix-header-cat">
+                              {isPresent(bike.category) ? bike.category : "—"}
+                            </span>
+                            <div className="matrix-header-price">
+                              {formatPriceRange(bike)}
+                            </div>
+                          </div>
                         </div>
-                        <div className="matrix-model">{bike.model}</div>
                       </th>
                     ))}
                   </tr>
                 </thead>
 
                 <tbody>
-                  {/* Overview & Price */}
-                  <tr className="matrix-group-row">
-                    <td className="sticky-col matrix-group-label">
-                      <span>Overview &amp; Price</span>
-                    </td>
-                    <td className="matrix-group-spacer" colSpan={selectedBikes.length} aria-hidden="true" />
-                  </tr>
-                  {OVERVIEW_ROWS.map((row) => {
-                    const winnerVal = getWinnerValue(row);
+                  {ACCORDION_SECTIONS.map((section) => {
+                    const isExpanded = Boolean(expandedSections[section.id]);
                     return (
-                      <tr key={row.key}>
-                        <td className="sticky-col matrix-label">{row.label}</td>
-                        {selectedBikes.map((bike) => {
-                          const raw = bike[row.key];
-                          const won = isWinner(bike, row, winnerVal);
-                          return (
-                            <td key={getBikeKey(bike)} className={won ? "winner-cell" : ""}>
-                              {!isPresent(raw) ? (
-                                <span className="null-val">—</span>
-                              ) : row.type === "badge" ? (
-                                <span className="matrix-cat-pill">{raw}</span>
-                              ) : row.type === "currency" ? (
-                                <span className="matrix-price">{formatINR(raw)}</span>
-                              ) : row.type === "overall" ? (
-                                <span className="matrix-overall">
-                                  <strong>{Number(raw).toFixed(1)}</strong>
-                                  <small> / 10</small>
-                                </span>
-                              ) : (
-                                raw
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-
-                  {/* Engine & Performance */}
-                  <tr className="matrix-group-row">
-                    <td className="sticky-col matrix-group-label">
-                      <span>Engine &amp; Performance</span>
-                    </td>
-                    <td className="matrix-group-spacer" colSpan={selectedBikes.length} aria-hidden="true" />
-                  </tr>
-                  {ENGINE_ROWS.map((row) => {
-                    const winnerVal = getWinnerValue(row);
-                    return (
-                      <tr key={row.key}>
-                        <td className="sticky-col matrix-label">{row.label}</td>
-                        {selectedBikes.map((bike) => {
-                          const raw = bike[row.key];
-                          const won = isWinner(bike, row, winnerVal);
-                          return (
-                            <td key={getBikeKey(bike)} className={won ? "winner-cell" : ""}>
-                              {!isPresent(raw) ? (
-                                <span className="null-val">—</span>
-                              ) : (
-                                <>
-                                  <strong>{formatNumber(raw, row.decimals)}</strong>{" "}
-                                  <span className="matrix-unit">{row.unit}</span>
-                                </>
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-
-                  {/* Dimensions & Ergonomics */}
-                  <tr className="matrix-group-row">
-                    <td className="sticky-col matrix-group-label">
-                      <span>Dimensions &amp; Ergonomics</span>
-                    </td>
-                    <td className="matrix-group-spacer" colSpan={selectedBikes.length} aria-hidden="true" />
-                  </tr>
-                  {DIMENSION_ROWS.map((row) => {
-                    const winnerVal = getWinnerValue(row);
-                    return (
-                      <tr key={row.key}>
-                        <td className="sticky-col matrix-label">{row.label}</td>
-                        {selectedBikes.map((bike) => {
-                          const raw = bike[row.key];
-                          const won = isWinner(bike, row, winnerVal);
-                          return (
-                            <td key={getBikeKey(bike)} className={won ? "winner-cell" : ""}>
-                              {!isPresent(raw) ? (
-                                <span className="null-val">—</span>
-                              ) : row.type === "text" ? (
-                                raw
-                              ) : (
-                                <>
-                                  <strong>{formatNumber(raw, row.decimals)}</strong>{" "}
-                                  <span className="matrix-unit">{row.unit}</span>
-                                </>
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-
-                  {/* BikeDex Scores */}
-                  <tr className="matrix-group-row">
-                    <td className="sticky-col matrix-group-label">
-                      <span>BikeDex Scores (1–10)</span>
-                    </td>
-                    <td className="matrix-group-spacer" colSpan={selectedBikes.length} aria-hidden="true" />
-                  </tr>
-                  {SCORE_ROWS.map((row) => {
-                    const winnerVal = getWinnerValue(row);
-                    return (
-                      <tr key={row.key}>
-                        <td className="sticky-col matrix-label">{row.label}</td>
-                        {selectedBikes.map((bike) => {
-                          const raw = bike[row.key];
-                          const valid = isPresent(raw) && Number.isFinite(Number(raw));
-                          const num = valid ? Number(raw) : 0;
-                          const pct = Math.min(100, Math.max(0, (num / 10) * 100));
-                          const won = isWinner(bike, row, winnerVal);
-
-                          return (
-                            <td key={getBikeKey(bike)} className={won ? "winner-cell" : ""}>
-                              {!valid ? (
-                                <span className="null-val">—</span>
-                              ) : (
-                                <div className="matrix-score-cell">
-                                  <div className="matrix-score-meta">
-                                    <strong>{Number.isInteger(num) ? num : num.toFixed(1)}</strong>
-                                    <span>/10</span>
-                                  </div>
-                                  <div className="matrix-score-track">
-                                    <motion.div
-                                      className="matrix-score-fill"
-                                      initial={{ width: 0 }}
-                                      animate={{ width: `${pct}%` }}
-                                      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                                      style={{ background: row.color }}
-                                    />
-                                  </div>
-                                </div>
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
+                      <FragmentGroup
+                        key={section.id}
+                        section={section}
+                        isExpanded={isExpanded}
+                        onToggle={() => toggleSection(section.id)}
+                        selectedBikes={selectedBikes}
+                        getWinnerValue={getWinnerValue}
+                        isWinner={isWinner}
+                      />
                     );
                   })}
                 </tbody>
