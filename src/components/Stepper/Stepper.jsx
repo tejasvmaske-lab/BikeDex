@@ -16,18 +16,40 @@ export default function Stepper({
   nextButtonProps = {},
   backButtonText = 'Back',
   nextButtonText = 'Continue',
+  completeButtonText = 'Complete',
   disableStepIndicators = false,
   renderStepIndicator,
+  onBeforeStepChange,
+  stepLabels = [],
   ...rest
 }) {
   const [currentStep, setCurrentStep] = useState(initialStep);
   const [direction, setDirection] = useState(0);
+  const [validationError, setValidationError] = useState('');
   const stepsArray = Children.toArray(children);
   const totalSteps = stepsArray.length;
   const isCompleted = currentStep > totalSteps;
   const isLastStep = currentStep === totalSteps;
 
+  const canMoveToStep = targetStep => {
+    if (typeof onBeforeStepChange !== 'function') {
+      setValidationError('');
+      return true;
+    }
+    const check = onBeforeStepChange(currentStep, targetStep);
+    if (check === false) {
+      return false;
+    }
+    if (check && typeof check === 'object' && check.valid === false) {
+      setValidationError(check.message || 'Please complete this step before continuing.');
+      return false;
+    }
+    setValidationError('');
+    return true;
+  };
+
   const updateStep = newStep => {
+    setValidationError('');
     setCurrentStep(newStep);
     if (newStep > totalSteps) {
       onFinalStepCompleted();
@@ -44,16 +66,20 @@ export default function Stepper({
   };
 
   const handleNext = () => {
-    if (!isLastStep) {
+    if (!isLastStep && canMoveToStep(currentStep + 1)) {
       setDirection(1);
       updateStep(currentStep + 1);
     }
   };
 
   const handleComplete = () => {
-    setDirection(1);
-    updateStep(totalSteps + 1);
+    if (canMoveToStep(totalSteps + 1)) {
+      setDirection(1);
+      updateStep(totalSteps + 1);
+    }
   };
+
+  const progressPercent = Math.min(100, Math.round((Math.min(currentStep, totalSteps) / totalSteps) * 100));
 
   return (
     <div className="outer-container" {...rest}>
@@ -69,6 +95,7 @@ export default function Stepper({
                     step: stepNumber,
                     currentStep,
                     onStepClick: clicked => {
+                      if (clicked > currentStep && !canMoveToStep(clicked)) return;
                       setDirection(clicked > currentStep ? 1 : -1);
                       updateStep(clicked);
                     }
@@ -79,6 +106,7 @@ export default function Stepper({
                     disableStepIndicators={disableStepIndicators}
                     currentStep={currentStep}
                     onClickStep={clicked => {
+                      if (clicked > currentStep && !canMoveToStep(clicked)) return;
                       setDirection(clicked > currentStep ? 1 : -1);
                       updateStep(clicked);
                     }}
@@ -89,6 +117,16 @@ export default function Stepper({
             );
           })}
         </div>
+
+        {stepLabels.length > 0 && !isCompleted && (
+          <div className="stepper-meta-bar">
+            <span className="stepper-step-tag">
+              Step {currentStep} of {totalSteps}
+              {stepLabels[currentStep - 1] ? ` • ${stepLabels[currentStep - 1]}` : ''}
+            </span>
+            <span className="stepper-progress-text">{progressPercent}% complete</span>
+          </div>
+        )}
 
         <StepContentWrapper
           isCompleted={isCompleted}
@@ -101,9 +139,15 @@ export default function Stepper({
 
         {!isCompleted && (
           <div className={`footer-container ${footerClassName}`}>
+            {validationError && (
+              <p className="stepper-validation-error" role="alert">
+                {validationError}
+              </p>
+            )}
             <div className={`footer-nav ${currentStep !== 1 ? 'spread' : 'end'}`}>
               {currentStep !== 1 && (
                 <button
+                  type="button"
                   onClick={handleBack}
                   className={`back-button ${currentStep === 1 ? 'inactive' : ''}`}
                   {...backButtonProps}
@@ -111,8 +155,13 @@ export default function Stepper({
                   {backButtonText}
                 </button>
               )}
-              <button onClick={isLastStep ? handleComplete : handleNext} className="next-button" {...nextButtonProps}>
-                {isLastStep ? 'Complete' : nextButtonText}
+              <button
+                type="button"
+                onClick={isLastStep ? handleComplete : handleNext}
+                className={`next-button ${isLastStep ? 'complete-button' : ''}`}
+                {...nextButtonProps}
+              >
+                {isLastStep ? completeButtonText : nextButtonText}
               </button>
             </div>
           </div>
@@ -129,8 +178,8 @@ function StepContentWrapper({ isCompleted, currentStep, direction, children, cla
     <motion.div
       className={className}
       style={{ position: 'relative', overflow: 'hidden' }}
-      animate={{ height: isCompleted ? 0 : parentHeight }}
-      transition={{ type: 'spring', duration: 0.4 }}
+      animate={{ height: isCompleted ? 0 : parentHeight || 'auto' }}
+      transition={{ type: 'spring', duration: 0.4, bounce: 0.08 }}
     >
       <AnimatePresence initial={false} mode="sync" custom={direction}>
         {!isCompleted && (
@@ -147,7 +196,16 @@ function SlideTransition({ children, direction, onHeightReady }) {
   const containerRef = useRef(null);
 
   useLayoutEffect(() => {
-    if (containerRef.current) onHeightReady(containerRef.current.offsetHeight);
+    const el = containerRef.current;
+    if (!el) return;
+    const measure = () => onHeightReady(el.offsetHeight);
+    measure();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(measure);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
   }, [children, onHeightReady]);
 
   return (

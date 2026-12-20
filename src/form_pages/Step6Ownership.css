@@ -1,0 +1,195 @@
+.ownership-step {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.ownership-helper {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.ownership-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.ownership-preset-card {
+  background: #111827;
+  border: 1px solid #2a2a2a;
+  border-radius: 15px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  cursor: pointer;
+  color: #f8fafc;
+  transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+}
+
+.ownership-preset-card:hover {
+  border-color: #5227ff;
+  transform: translateY(-2px);
+}
+
+.ownership-preset-card.active {
+  background: linear-gradient(155deg, rgba(82, 39, 255, 0.26), #171129);
+  border: 1.5px solid #6d4aff;
+  box-shadow: 0 0 20px rgba(82, 39, 255, 0.3);
+}
+
+.ownership-preset-card strong {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.ownership-preset-card span {
+  font-size: 0.76rem;
+  color: #9ca3af;
+  line-height: 1.35;
+}
+
+.ownership-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ownership-card {
+  background: #111827;
+  border: 1px solid #2a2a2a;
+  border-radius: 18px;
+  padding: 20px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.25s ease;
+}
+
+.ownership-card.accent-violet:hover {
+  border-color: rgba(139, 92, 246, 0.6);
+}
+
+.ownership-card.accent-orange:hover {
+  border-color: rgba(255, 107, 0, 0.6);
+}
+
+.ownership-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ownership-card-top h3 {
+  color: #f8fafc;
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.ownership-sub {
+  color: #94a3b8;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.ownership-pill-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.ownership-score-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  padding: 5px 13px;
+  border-radius: 9999px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #c4b5fd;
+  background: rgba(82, 39, 255, 0.22);
+  border: 1px solid rgba(139, 92, 246, 0.5);
+  flex-shrink: 0;
+}
+
+.ownership-score-pill.orange {
+  color: #fdba74;
+  background: rgba(255, 107, 0, 0.18);
+  border-color: rgba(255, 107, 0, 0.55);
+}
+
+.ownership-score-pill small {
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.ownership-tier-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #fb923c;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ownership-slider-wrap .slider-container {
+  width: 100%;
+  gap: 0;
+}
+
+.ownership-slider-wrap .slider-root {
+  padding: 0.7rem 0;
+}
+
+.ownership-card.accent-violet .slider-range {
+  background: linear-gradient(90deg, #5227ff, #8b5cf6);
+}
+
+.ownership-card.accent-orange .slider-range {
+  background: linear-gradient(90deg, #ff6b00, #fb923c);
+}
+
+.ownership-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: #64748b;
+  margin-top: -6px;
+}
+
+.ownership-feedback {
+  color: #cbd5e1;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 680px) {
+  .ownership-presets {
+    grid-template-columns: 1fr;
+  }
+
+  .ownership-card-top {
+    flex-direction: column;
+  }
+
+  .ownership-pill-stack {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+}

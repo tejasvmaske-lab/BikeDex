@@ -1,0 +1,240 @@
+.brands-step {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.brands-helper {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.brands-helper strong {
+  color: #f8fafc;
+}
+
+.brands-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brands-search-box {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.brands-search-icon {
+  position: absolute;
+  left: 14px;
+  color: #64748b;
+  font-size: 1rem;
+  pointer-events: none;
+}
+
+.brands-search-box input {
+  width: 100%;
+  padding: 12px 40px 12px 42px;
+  border-radius: 14px;
+  background: #111827;
+  border: 1px solid #2a2a2a;
+  color: #f8fafc;
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.brands-search-box input::placeholder {
+  color: #64748b;
+}
+
+.brands-search-box input:focus {
+  border-color: #6d4aff;
+  box-shadow: 0 0 0 3px rgba(82, 39, 255, 0.2);
+}
+
+.brands-clear-btn {
+  position: absolute;
+  right: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  color: #cbd5e1;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.brands-clear-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.brands-count-pill {
+  padding: 8px 14px;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #c4b5fd;
+  background: rgba(82, 39, 255, 0.18);
+  border: 1px solid rgba(139, 92, 246, 0.45);
+}
+
+.brands-pill-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 4px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: #30363d transparent;
+}
+
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border-radius: 9999px;
+  background: #111827;
+  border: 1px solid #2a2a2a;
+  color: #e2e8f0;
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+.brand-pill:hover {
+  border-color: #6d4aff;
+  transform: translateY(-1px);
+  color: #ffffff;
+}
+
+.brand-pill.active {
+  background: linear-gradient(135deg, #5227ff, #7c3aed);
+  border-color: #8b5cf6;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 0 18px rgba(82, 39, 255, 0.35);
+}
+
+.brand-pill.any-brand-pill.active {
+  background: linear-gradient(135deg, #ff6b00, #ea580c);
+  border-color: #fb923c;
+  box-shadow: 0 0 18px rgba(255, 107, 0, 0.32);
+}
+
+.brand-check {
+  font-size: 0.9rem;
+}
+
+.brands-empty-search {
+  width: 100%;
+  text-align: center;
+  padding: 18px;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 12px;
+  border: 1px dashed #30363d;
+}
+
+.brands-empty-search button {
+  background: none;
+  border: none;
+  color: #a78bfa;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.review-snapshot {
+  background: rgba(17, 24, 39, 0.85);
+  border: 1px solid rgba(82, 39, 255, 0.28);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.review-snapshot-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #a78bfa;
+}
+
+.review-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.review-chip {
+  padding: 5px 11px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  font-size: 0.8rem;
+}
+
+.review-chip strong {
+  color: #f8fafc;
+}
+
+.brands-submit-cta {
+  margin-top: 4px;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 22px;
+  border-radius: 9999px;
+  border: none;
+  background: linear-gradient(135deg, #ff6b00 0%, #5227ff 100%);
+  color: #ffffff;
+  font-size: 0.98rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(82, 39, 255, 0.35);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, opacity 0.22s ease;
+}
+
+.brands-submit-cta:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(255, 107, 0, 0.35);
+}
+
+.brands-submit-cta:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+@media (max-width: 640px) {
+  .brands-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .brands-count-pill {
+    align-self: flex-start;
+  }
+}
+

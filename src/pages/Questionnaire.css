@@ -1,89 +1,304 @@
-.questionnaire{
-    min-height:100vh;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    padding:120px 8%;
+.questionnaire {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 100px 6% 120px;
+  background: radial-gradient(circle at top center, rgba(82, 39, 255, 0.1), transparent 55%), #0d1117;
+  scroll-margin-top: 24px;
 }
 
-.measurements{
-    display:flex;
-    gap:30px;
+.questionnaire.showing-results {
+  justify-content: flex-start;
+  padding-top: 90px;
 }
 
-.slider-group{
-    display: flex;
+.questionnaire-shell,
+.results-shell {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.questionnaire-intro {
+  text-align: center;
+  max-width: 700px;
+  margin-bottom: 28px;
+}
+
+.questionnaire-eyebrow {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 9999px;
+  background: rgba(255, 107, 0, 0.14);
+  border: 1px solid rgba(255, 107, 0, 0.45);
+  color: #fdba74;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 12px;
+}
+
+.questionnaire-intro h2 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: -1.2px;
+  margin-bottom: 10px;
+}
+
+.questionnaire-intro p {
+  color: #94a3b8;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* Spacious, theme-aligned overrides for Stepper inside Questionnaire */
+.questionnaire .bikedex-stepper {
+  width: 100%;
+  max-width: 900px;
+  aspect-ratio: auto !important;
+  padding: 0;
+}
+
+.questionnaire .step-circle-container {
+  max-width: 880px;
+  width: 100%;
+  background: rgba(13, 17, 23, 0.92);
+  border: 1px solid rgba(139, 92, 246, 0.28) !important;
+  border-radius: 28px;
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.5),
+    0 0 40px rgba(82, 39, 255, 0.1);
+  backdrop-filter: blur(12px);
+}
+
+.questionnaire .step-indicator-row {
+  padding: 1.75rem 2rem 1rem;
+}
+
+.stepper-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2rem 1.25rem;
+  font-size: 0.82rem;
+}
+
+.stepper-step-tag {
+  color: #c4b5fd;
+  font-weight: 600;
+}
+
+.stepper-progress-text {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.questionnaire .step-content-default {
+  height: auto;
+  min-height: 260px;
+}
+
+.questionnaire .step-default {
+  padding: 0.25rem 2rem 0.75rem;
+}
+
+.stepper-validation-error {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+.questionnaire .footer-container {
+  padding: 0 2rem 1.85rem;
+}
+
+.questionnaire .footer-nav {
+  margin-top: 1.5rem;
+  align-items: center;
+}
+
+.questionnaire .back-button {
+  background: #161b22;
+  border: 1px solid #30363d;
+  color: #cbd5e1;
+  padding: 0.6rem 1.25rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.questionnaire .back-button:hover {
+  border-color: #6d4aff;
+  color: #ffffff;
+}
+
+.questionnaire .next-button {
+  padding: 0.65rem 1.65rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: linear-gradient(135deg, #5227ff, #7c3aed);
+  border: none;
+  box-shadow: 0 8px 22px rgba(82, 39, 255, 0.3);
+}
+
+.questionnaire .next-button:hover {
+  background: linear-gradient(135deg, #633aff, #8b5cf6);
+  transform: translateY(-1px);
+}
+
+/* Step 7 owns the glowing Review & Get My Recommendations button */
+.questionnaire .bikedex-stepper .complete-button {
+  display: none;
+}
+
+.measurements {
+  display: flex;
+  gap: 30px;
+}
+
+.slider-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+/* Animated Matching Loader */
+.matching-loader-card {
+  width: min(92vw, 520px);
+  padding: 48px 34px;
+  border-radius: 28px;
+  background: rgba(17, 24, 39, 0.92);
+  border: 1px solid rgba(139, 92, 246, 0.4);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 0 50px rgba(82, 39, 255, 0.16);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.matching-orb {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.matching-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 3px solid transparent;
+  border-top-color: #5227ff;
+  border-right-color: #ff6b00;
+  animation: bikedex-spin 1.1s linear infinite;
+}
+
+.matching-ring.inner {
+  inset: 12px;
+  border-top-color: #8b5cf6;
+  border-left-color: #ff8533;
+  border-right-color: transparent;
+  animation: bikedex-spin 0.8s linear infinite reverse;
+}
+
+.matching-core {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #f8fafc;
+}
+
+@keyframes bikedex-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.matching-loader-card h3 {
+  font-size: 1.45rem;
+  color: #f8fafc;
+  font-weight: 700;
+}
+
+.matching-status {
+  color: #94a3b8;
+  font-size: 0.95rem;
+  min-height: 24px;
+}
+
+.matching-progress-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.matching-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #5227ff, #ff6b00);
+}
+
+@media (max-width: 768px) {
+  .questionnaire {
+    padding: 80px 4% 96px;
+  }
+
+  .questionnaire .step-indicator-row {
+    padding: 1.25rem 1.2rem 0.75rem;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .questionnaire .step-indicator-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stepper-meta-bar {
+    padding: 0 1.2rem 1rem;
+  }
+
+  .questionnaire .step-default {
+    padding: 0.25rem 1.15rem 0.5rem;
+  }
+
+  .questionnaire .footer-container {
+    padding: 0 1.15rem 1.35rem;
+  }
+
+  .experience-cards {
     flex-direction: column;
-    align-items: center;
-    gap: 20px;
-}
+  }
 
-@media(max-width:991px){
+  .measurements {
+    flex-direction: column;
+  }
 
-.outer-container{
-    width:90%;
-}
+  .questionnaire .footer-nav {
+    flex-direction: column-reverse;
+    gap: 12px;
+  }
 
-}
-
-@media(max-width:768px){
-
-.outer-container{
-    width:95vw;
-    max-width:none;
-}
-
-.experience-cards{
-    flex-direction:column;
-}
-
-.measurements{
-    flex-direction:column;
-}
-
-.step-indicator-row{
-    gap:8px;
-}
-
-.step-indicator-inner{
-    width:35px;
-    height:35px;
-}
-
-.footer-nav{
-    flex-direction:column;
-    gap:15px;
-}
-
-.next-button,
-.back-button{
-    width:100%;
-}
-
-h1{
-    font-size:2rem;
-}
-
-label{
-    font-size:1rem;
-}
-
-button{
-    font-size:1rem;
-}
-
-.step-indicator-row{
-    overflow-x:auto;
-    justify-content:flex-start;
-    gap:10px;
-
-    scrollbar-width:none;
-}
-
-.step-indicator-row::-webkit-scrollbar{
-    display:none;
-}
-
-
-
+  .questionnaire .next-button,
+  .questionnaire .back-button {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
 }
