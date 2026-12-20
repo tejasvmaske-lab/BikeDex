@@ -255,7 +255,7 @@ function BikeSlotSelector({
             id={`cmp-brand-${slotIndex}`}
             type="text"
             value={brandQuery}
-            placeholder="Type e.g. K, Royal, TVS…"
+            placeholder="Type e.g. KTM, Royal, TVS…"
             autoComplete="off"
             onFocus={() => setOpenDropdown("brand")}
             onChange={(e) => {
