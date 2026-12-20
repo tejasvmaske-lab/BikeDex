@@ -749,9 +749,10 @@ function Compare({
                 <tbody>
                   {/* Overview & Price */}
                   <tr className="matrix-group-row">
-                    <td className="sticky-col" colSpan={selectedBikes.length + 1}>
-                      Overview &amp; Price
+                    <td className="sticky-col matrix-group-label">
+                      <span>Overview &amp; Price</span>
                     </td>
+                    <td className="matrix-group-spacer" colSpan={selectedBikes.length} aria-hidden="true" />
                   </tr>
                   {OVERVIEW_ROWS.map((row) => {
                     const winnerVal = getWinnerValue(row);
@@ -786,9 +787,10 @@ function Compare({
 
                   {/* Engine & Performance */}
                   <tr className="matrix-group-row">
-                    <td className="sticky-col" colSpan={selectedBikes.length + 1}>
-                      Engine &amp; Performance
+                    <td className="sticky-col matrix-group-label">
+                      <span>Engine &amp; Performance</span>
                     </td>
+                    <td className="matrix-group-spacer" colSpan={selectedBikes.length} aria-hidden="true" />
                   </tr>
                   {ENGINE_ROWS.map((row) => {
                     const winnerVal = getWinnerValue(row);
@@ -817,9 +819,10 @@ function Compare({
 
                   {/* Dimensions & Ergonomics */}
                   <tr className="matrix-group-row">
-                    <td className="sticky-col" colSpan={selectedBikes.length + 1}>
-                      Dimensions &amp; Ergonomics
+                    <td className="sticky-col matrix-group-label">
+                      <span>Dimensions &amp; Ergonomics</span>
                     </td>
+                    <td className="matrix-group-spacer" colSpan={selectedBikes.length} aria-hidden="true" />
                   </tr>
                   {DIMENSION_ROWS.map((row) => {
                     const winnerVal = getWinnerValue(row);
@@ -850,9 +853,10 @@ function Compare({
 
                   {/* BikeDex Scores */}
                   <tr className="matrix-group-row">
-                    <td className="sticky-col" colSpan={selectedBikes.length + 1}>
-                      BikeDex Scores (1–10)
+                    <td className="sticky-col matrix-group-label">
+                      <span>BikeDex Scores (1–10)</span>
                     </td>
+                    <td className="matrix-group-spacer" colSpan={selectedBikes.length} aria-hidden="true" />
                   </tr>
                   {SCORE_ROWS.map((row) => {
                     const winnerVal = getWinnerValue(row);

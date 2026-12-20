@@ -668,7 +668,7 @@
 }
 
 .matrix-group-row td {
-  background: rgba(82, 39, 255, 0.14) !important;
+  background: #1b1734;
   color: #c4b5fd;
   font-size: 0.74rem;
   font-weight: 700;
@@ -678,6 +678,25 @@
   text-align: left;
   border-top: 1px solid rgba(139, 92, 246, 0.25);
   border-bottom: 1px solid rgba(139, 92, 246, 0.25);
+}
+
+.matrix-table .matrix-group-row .matrix-group-label {
+  background: #1b1734;
+  border-right: none;
+  z-index: 3;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.matrix-table .matrix-group-row .matrix-group-label span {
+  display: inline-block;
+  position: relative;
+  z-index: 4;
+}
+
+.matrix-group-row .matrix-group-spacer {
+  padding: 0;
+  background: #1b1734;
 }
 
 .matrix-label {
