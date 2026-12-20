@@ -5,11 +5,12 @@ import "./Hero.css";
 function Hero() {
     return (
         <section className="hero">
-            <div style={{ width: '100%', height: 600, position: 'relative' }}>
+            <div className="hero-bg" aria-hidden="true">
+                <div className="hero-ambient-glow" />
                 <LiquidEther
                     colors={['#5227FF', '#FF9FFC', '#B497CF']}
-                    mouseForce={20}
-                    cursorSize={100}
+                    mouseForce={24}
+                    cursorSize={110}
                     isViscous
                     viscous={30}
                     iterationsViscous={32}
@@ -17,11 +18,11 @@ function Hero() {
                     resolution={0.5}
                     isBounce={false}
                     autoDemo
-                    autoSpeed={0.5}
-                    autoIntensity={2.2}
+                    autoSpeed={0.65}
+                    autoIntensity={2.6}
                     takeoverDuration={0.25}
-                    autoResumeDelay={3000}
-                    autoRampDuration={0.6}
+                    autoResumeDelay={1200}
+                    autoRampDuration={0.35}
                     color0="#5227FF"
                     color1="#FF9FFC"
                     color2="#B497CF"

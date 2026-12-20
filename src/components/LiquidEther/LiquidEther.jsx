@@ -930,7 +930,7 @@ export default function LiquidEther({
         Mouse.init(props.$wrapper);
         Mouse.autoIntensity = props.autoIntensity;
         Mouse.takeoverDuration = props.takeoverDuration;
-        this.lastUserInteraction = performance.now();
+        this.lastUserInteraction = performance.now() - (props.autoResumeDelay || 0);
         Mouse.onInteract = () => {
           this.lastUserInteraction = performance.now();
           if (this.autoDriver) this.autoDriver.forceStop();
