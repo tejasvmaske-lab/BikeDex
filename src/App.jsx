@@ -23,7 +23,7 @@ function createEmptyCompareSlot(id) {
 }
 
 function App() {
-  const [activeTab, setActiveTab] = useState("discover");
+  const [activeTab, setActiveTab] = useState("home");
 
   // Lifted Compare state so switching tabs preserves added bikes
   const compareCounterRef = useRef(INITIAL_COMPARE_SLOTS);
@@ -82,42 +82,45 @@ function App() {
   );
 
   return (
-      <div className="bikedex-app">
-        <Navbar
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-          compareCount={selectedCompareCount}
-        />
+    <div className="bikedex-app">
+      <Navbar
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        compareCount={selectedCompareCount}
+      />
 
-        <main className="bikedex-main">
-          {activeTab === "discover" && (
+      <main className="bikedex-main">
+          { activeTab === "home" && (
             <>
               <Hero />
               <WhyBikeDex />
               <HowItWorks />
               <Trust />
-              <Questionnaire onCompareBike={handleSendBikeToCompare} />
             </>
           )}
 
-          {activeTab === "compare" && (
-            <Compare
-              slots={compareSlots}
-              setSlots={setCompareSlots}
-              slotCounterRef={compareCounterRef}
-              externalNotice={compareNotice}
-              onClearExternalNotice={() => setCompareNotice("")}
-            />
-          )}
+        {activeTab === "discover" && (
+          <Questionnaire onCompareBike={handleSendBikeToCompare} />
+        )}
 
-          {activeTab === "about" && (
-            <div className="about-tab-view">
-              <About />
-            </div>
-          )}
-        </main>
+        {activeTab === "compare" && (
+          <Compare
+            slots={compareSlots}
+            setSlots={setCompareSlots}
+            slotCounterRef={compareCounterRef}
+            externalNotice={compareNotice}
+            onClearExternalNotice={() => setCompareNotice("")}
+          />
+        )}
 
-        <Footer />
+        {activeTab === "about" && (
+          <div className="about-tab-view">
+            <About />
+          </div>
+        )}
+      </main>
+
+      <Footer />
     </div >
   );
 }

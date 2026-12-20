@@ -2,16 +2,16 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
-  padding: 100px 6% 120px;
+  padding: 136px 6% 120px;
   background: radial-gradient(circle at top center, rgba(82, 39, 255, 0.1), transparent 55%), #0d1117;
   scroll-margin-top: 24px;
 }
 
 .questionnaire.showing-results {
   justify-content: flex-start;
-  padding-top: 90px;
+  padding-top: 136px;
 }
 
 .questionnaire-shell,
@@ -256,7 +256,7 @@
 
 @media (max-width: 768px) {
   .questionnaire {
-    padding: 80px 4% 96px;
+    padding: 112px 4% 96px;
   }
 
   .questionnaire .step-indicator-row {
