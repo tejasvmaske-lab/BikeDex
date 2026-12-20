@@ -29,27 +29,61 @@
   font-size: 1.1rem;
   font-weight: 700;
   margin-top: 1%;
+  cursor: pointer;
 }
 
 .nav-links {
   display: flex;
-  gap: 32px;
+  align-items: center;
+  gap: 10px;
 }
 
 .nav-links a {
-  color: rgba(255, 255, 255, 0.85);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.8);
   text-decoration: none;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 500;
+  border: 1px solid transparent;
   transition: all 0.25s ease;
 }
 
 .nav-links a:hover {
   color: white;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.nav-links a.active {
+  color: #ffffff;
+  font-weight: 600;
+  background: linear-gradient(135deg, rgba(82, 39, 255, 0.5), rgba(255, 107, 0, 0.32));
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 18px rgba(82, 39, 255, 0.32);
+}
+
+.nav-compare-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ff6b00;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .mobile-menu {
   display: none;
+  background: transparent;
+  border: none;
 }
 
 @media (max-width: 768px) {

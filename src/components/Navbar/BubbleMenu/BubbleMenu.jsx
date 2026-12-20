@@ -50,8 +50,7 @@ export default function BubbleMenu({
   animationEase = 'back.out(1.5)',
   animationDuration = 0.5,
   staggerDelay = 0.12
-})
- {
+}) {
   const [showOverlay, setShowOverlay] = useState(false);
 
   const overlayRef = useRef(null);
@@ -59,10 +58,10 @@ export default function BubbleMenu({
   const labelRefs = useRef([]);
 
   useEffect(() => {
-  if (isMenuOpen) {
-    setShowOverlay(true);
-  }
-}, [isMenuOpen]);
+    if (isMenuOpen) {
+      setShowOverlay(true);
+    }
+  }, [isMenuOpen]);
 
   const menuItems = items?.length ? items : DEFAULT_ITEMS;
 
@@ -156,7 +155,7 @@ export default function BubbleMenu({
                   role="menuitem"
                   href={item.href}
                   aria-label={item.ariaLabel || item.label}
-                  className="pill-link"
+                  className="pill-link" onClick={item.onClick}
                   style={{
                     '--item-rot': `${item.rotation ?? 0}deg`,
                     '--pill-bg': menuBg,
