@@ -307,8 +307,7 @@ function BikeSlotSelector({
                   <li key={brandName}>
                     <button
                       type="button"
-                      className={`cmp-dropdown-item ${selectedBrand === brandName ? "active" : ""
-                        }`}
+                      className={`cmp-dropdown-item ${selectedBrand === brandName ? "active" : ""}`}
                       onClick={() => handlePickBrand(brandName)}
                     >
                       <span>{brandName}</span>
@@ -386,8 +385,7 @@ function BikeSlotSelector({
                       <button
                         type="button"
                         disabled={alreadyAdded}
-                        className={`cmp-dropdown-item model-option ${alreadyAdded ? "disabled" : ""
-                          }`}
+                        className={`cmp-dropdown-item model-option ${alreadyAdded ? "disabled" : ""}`}
                         onClick={() => handlePickModel(item)}
                       >
                         <div className="cmp-model-option-main">
@@ -414,499 +412,495 @@ function BikeSlotSelector({
   );
 }
 
-    function Compare({
-      slots: externalSlots,
-      setSlots: externalSetSlots,
-      slotCounterRef: externalCounterRef,
-      externalNotice = "",
-      onClearExternalNotice,
-    } = {}) {
-      const internalCounterRef = useRef(INITIAL_SLOTS);
-      const [internalSlots, setInternalSlots] = useState(() =>
-        Array.from({ length: INITIAL_SLOTS }, (_, i) => createEmptySlot(i + 1))
-      );
+function Compare({
+  slots: externalSlots,
+  setSlots: externalSetSlots,
+  slotCounterRef: externalCounterRef,
+  externalNotice = "",
+  onClearExternalNotice,
+} = {}) {
+  const internalCounterRef = useRef(INITIAL_SLOTS);
+  const [internalSlots, setInternalSlots] = useState(() =>
+    Array.from({ length: INITIAL_SLOTS }, (_, i) => createEmptySlot(i + 1))
+  );
 
-      const slots = externalSlots ?? internalSlots;
-      const setSlots = externalSetSlots ?? setInternalSlots;
-      const slotCounterRef = externalCounterRef ?? internalCounterRef;
+  const slots = externalSlots ?? internalSlots;
+  const setSlots = externalSetSlots ?? setInternalSlots;
+  const slotCounterRef = externalCounterRef ?? internalCounterRef;
 
-      const [highlightBest, setHighlightBest] = useState(true);
-      const [catalogSource, setCatalogSource] = useState(null);
-      const [catalogCount, setCatalogCount] = useState(0);
-      const [apiError, setApiError] = useState(null);
-      const [duplicateCountMap, setDuplicateCountMap] = useState(() => new Map());
+  const [highlightBest, setHighlightBest] = useState(true);
+  const [catalogSource, setCatalogSource] = useState(null);
+  const [catalogCount, setCatalogCount] = useState(0);
+  const [apiError, setApiError] = useState(null);
+  const [duplicateCountMap, setDuplicateCountMap] = useState(() => new Map());
 
-      const applyCatalogData = useCallback(
-        (bikes, source) => {
-          setCatalogSource(source);
-          setCatalogCount(bikes.length);
-          const counts = new Map();
-          const byBmc = new Map();
-          const byBm = new Map();
+  const applyCatalogData = useCallback(
+    (bikes, source) => {
+      setCatalogSource(source);
+      setCatalogCount(bikes.length);
+      const counts = new Map();
+      const byBmc = new Map();
+      const byBm = new Map();
 
-          bikes.forEach((b) => {
-            const bk = String(b.brand || "").trim().toLowerCase();
-            const mk = String(b.model || "").trim().toLowerCase();
-            const ck = String(b.category || "").trim().toLowerCase();
-            const pairKey = `${bk}|${mk}`;
-            counts.set(pairKey, (counts.get(pairKey) || 0) + 1);
-            byBmc.set(`${pairKey}|${ck}`, b);
-            if (!byBm.has(pairKey)) byBm.set(pairKey, b);
-          });
-          setDuplicateCountMap(counts);
+      bikes.forEach((b) => {
+        const bk = String(b.brand || "").trim().toLowerCase();
+        const mk = String(b.model || "").trim().toLowerCase();
+        const ck = String(b.category || "").trim().toLowerCase();
+        const pairKey = `${bk}|${mk}`;
+        counts.set(pairKey, (counts.get(pairKey) || 0) + 1);
+        byBmc.set(`${pairKey}|${ck}`, b);
+        if (!byBm.has(pairKey)) byBm.set(pairKey, b);
+      });
+      setDuplicateCountMap(counts);
 
-          // Hydrate any bikes sent from Discover (/api/recommend) with full Supabase specs
-          setSlots((prev) => {
-            let changed = false;
-            const next = prev.map((slot) => {
-              if (!slot.bike) return slot;
-              const needsHydration =
-                slot.bike.engine_cc === undefined ||
-                slot.bike.engine_cc === null ||
-                slot.bike.engine_cc === 0;
-              if (!needsHydration) return slot;
+      // Hydrate any bikes sent from Discover (/api/recommend) with full Supabase specs
+      setSlots((prev) => {
+        let changed = false;
+        const next = prev.map((slot) => {
+          if (!slot.bike) return slot;
+          const needsHydration =
+            slot.bike.engine_cc === undefined ||
+            slot.bike.engine_cc === null ||
+            slot.bike.engine_cc === 0;
+          if (!needsHydration) return slot;
 
-              const bk = String(slot.bike.brand || "").trim().toLowerCase();
-              const mk = String(slot.bike.model || "").trim().toLowerCase();
-              const ck = String(slot.bike.category || "").trim().toLowerCase();
-              const fullBike = byBmc.get(`${bk}|${mk}|${ck}`) || byBm.get(`${bk}|${mk}`);
-              if (!fullBike) return slot;
+          const bk = String(slot.bike.brand || "").trim().toLowerCase();
+          const mk = String(slot.bike.model || "").trim().toLowerCase();
+          const ck = String(slot.bike.category || "").trim().toLowerCase();
+          const fullBike = byBmc.get(`${bk}|${mk}|${ck}`) || byBm.get(`${bk}|${mk}`);
+          if (!fullBike) return slot;
 
-              changed = true;
-              return {
-                ...slot,
-                bike: {
-                  ...slot.bike,
-                  ...fullBike,
-                },
-              };
-            });
-            return changed ? next : prev;
-          });
-        },
-        [setSlots]
-      );
-
-      const loadCatalogMeta = useCallback(async () => {
-        setApiError(null);
-        try {
-          const { bikes, source } = await fetchAllBikes();
-          applyCatalogData(bikes, source);
-        } catch (err) {
-          setApiError(err.message);
-        }
-      }, [applyCatalogData]);
-
-      useEffect(() => {
-        let active = true;
-        fetchAllBikes()
-          .then(({ bikes, source }) => {
-            if (!active) return;
-            applyCatalogData(bikes, source);
-          })
-          .catch((err) => {
-            if (!active) return;
-            setApiError(err.message);
-          });
-        return () => {
-          active = false;
-        };
-      }, [applyCatalogData]);
-
-      const selectedBikes = useMemo(
-        () => slots.map((s) => s.bike).filter(Boolean),
-        [slots]
-      );
-
-      const selectedKeys = useMemo(
-        () => new Set(selectedBikes.map((b) => getBikeKey(b))),
-        [selectedBikes]
-      );
-
-      const handleSelectBike = (slotId, bike) => {
-        setSlots((prev) =>
-          prev.map((slot) => (slot.id === slotId ? { ...slot, bike } : slot))
-        );
-      };
-
-      const handleRemoveSlot = (slotId) => {
-        setSlots((prev) => {
-          const target = prev.find((s) => s.id === slotId);
-          if (target?.bike) {
-            // Clear bike if removing would drop below MIN_SLOTS, otherwise remove slot completely
-            if (prev.length <= MIN_SLOTS) {
-              return prev.map((s) => (s.id === slotId ? { ...s, bike: null } : s));
-            }
-            return prev.filter((s) => s.id !== slotId);
-          }
-          if (prev.length <= MIN_SLOTS) return prev;
-          return prev.filter((s) => s.id !== slotId);
+          changed = true;
+          return {
+            ...slot,
+            bike: {
+              ...slot.bike,
+              ...fullBike,
+            },
+          };
         });
-      };
+        return changed ? next : prev;
+      });
+    },
+    [setSlots]
+  );
 
-      const handleAddSlot = () => {
-        if (slots.length >= MAX_SLOTS) return;
-        slotCounterRef.current += 1;
-        setSlots((prev) => [...prev, createEmptySlot(slotCounterRef.current)]);
-      };
+  const loadCatalogMeta = useCallback(async () => {
+    setApiError(null);
+    try {
+      const { bikes, source } = await fetchAllBikes();
+      applyCatalogData(bikes, source);
+    } catch (err) {
+      setApiError(err.message);
+    }
+  }, [applyCatalogData]);
 
-      const handleClearAll = () => {
-        slotCounterRef.current += INITIAL_SLOTS;
-        setSlots(
-          Array.from({ length: INITIAL_SLOTS }, (_, i) =>
-            createEmptySlot(slotCounterRef.current - INITIAL_SLOTS + i + 1)
-          )
-        );
-      };
+  useEffect(() => {
+    let active = true;
+    fetchAllBikes()
+      .then(({ bikes, source }) => {
+        if (!active) return;
+        applyCatalogData(bikes, source);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setApiError(err.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [applyCatalogData]);
 
-      const getWinnerValue = (row) => {
-        if (!highlightBest || !row.best || selectedBikes.length < 2) return null;
-        const nums = selectedBikes
-          .map((b) => b[row.key])
-          .filter((v) => isPresent(v) && Number.isFinite(Number(v)))
-          .map(Number);
+  const selectedBikes = useMemo(
+    () => slots.map((s) => s.bike).filter(Boolean),
+    [slots]
+  );
 
-        if (nums.length < 2) return null;
-        const min = Math.min(...nums);
-        const max = Math.max(...nums);
-        if (min === max) return null; // Tie across all bikes — highlight none
-        return row.best === "min" ? min : max;
-      };
+  const selectedKeys = useMemo(
+    () => new Set(selectedBikes.map((b) => getBikeKey(b))),
+    [selectedBikes]
+  );
 
-      const isWinner = (bike, row, winnerVal) => {
-        if (winnerVal === null) return false;
-        const val = bike[row.key];
-        if (!isPresent(val) || !Number.isFinite(Number(val))) return false;
-        return Number(val) === winnerVal;
-      };
+  const handleSelectBike = (slotId, bike) => {
+    setSlots((prev) =>
+      prev.map((slot) => (slot.id === slotId ? { ...slot, bike } : slot))
+    );
+  };
 
-      return (
-        <section id="compare" className="compare-section">
-          <div className="compare-container">
-            {/* Heading */}
-            <div className="compare-header">
-              <span className="compare-eyebrow">
-                <FiDatabase aria-hidden="true" />
-                Side-by-Side Spec Matrix
-                {catalogSource && (
-                  <>
-                    {" • "}
-                    {catalogSource === "supabase"
-                      ? `Supabase (${catalogCount} bikes)`
-                      : `ML Bundle (${catalogCount} bikes)`}
-                  </>
-                )}
-              </span>
+  const handleRemoveSlot = (slotId) => {
+    setSlots((prev) => {
+      const target = prev.find((s) => s.id === slotId);
+      if (target?.bike) {
+        if (prev.length <= MIN_SLOTS) {
+          return prev.map((s) => (s.id === slotId ? { ...s, bike: null } : s));
+        }
+        return prev.filter((s) => s.id !== slotId);
+      }
+      if (prev.length <= MIN_SLOTS) return prev;
+      return prev.filter((s) => s.id !== slotId);
+    });
+  };
 
-              <BlurText
-                text="Compare Bikes Head-to-Head"
-                delay={60}
-                animateBy="words"
-                direction="top"
-                className="compare-heading"
-              />
+  const handleAddSlot = () => {
+    if (slots.length >= MAX_SLOTS) return;
+    slotCounterRef.current += 1;
+    setSlots((prev) => [...prev, createEmptySlot(slotCounterRef.current)]);
+  };
 
-              <p className="compare-subtitle">
-                Pick up to <strong>5 motorcycles</strong> with instant brand &amp; model search. Compare real pricing, engine output, ergonomics, and BikeDex scores side by side.
-              </p>
-            </div>
+  const handleClearAll = () => {
+    slotCounterRef.current += INITIAL_SLOTS;
+    setSlots(
+      Array.from({ length: INITIAL_SLOTS }, (_, i) =>
+        createEmptySlot(slotCounterRef.current - INITIAL_SLOTS + i + 1)
+      )
+    );
+  };
 
-            {/* Optional notice when coming from Discover Compare button */}
-            {externalNotice && (
-              <div className="compare-notice-banner" role="status">
-                <span>{externalNotice}</span>
-                {typeof onClearExternalNotice === "function" && (
-                  <button
-                    type="button"
-                    className="compare-notice-close"
-                    aria-label="Dismiss notice"
-                    onClick={onClearExternalNotice}
-                  >
-                    <FiX />
-                  </button>
-                )}
-              </div>
+  const getWinnerValue = (row) => {
+    if (!highlightBest || !row.best || selectedBikes.length < 2) return null;
+    const nums = selectedBikes
+      .map((b) => b[row.key])
+      .filter((v) => isPresent(v) && Number.isFinite(Number(v)))
+      .map(Number);
+
+    if (nums.length < 2) return null;
+    const min = Math.min(...nums);
+    const max = Math.max(...nums);
+    if (min === max) return null;
+    return row.best === "min" ? min : max;
+  };
+
+  const isWinner = (bike, row, winnerVal) => {
+    if (winnerVal === null) return false;
+    const val = bike[row.key];
+    if (!isPresent(val) || !Number.isFinite(Number(val))) return false;
+    return Number(val) === winnerVal;
+  };
+
+  return (
+    <section id="compare" className="compare-section">
+      <div className="compare-container">
+        {/* Heading */}
+        <div className="compare-header">
+          <span className="compare-eyebrow">
+            <FiDatabase aria-hidden="true" />
+            Side-by-Side Spec Matrix
+            {catalogSource && (
+              <>
+                {" • "}
+                {catalogSource === "supabase"
+                  ? `Supabase (${catalogCount} bikes)`
+                  : `ML Bundle (${catalogCount} bikes)`}
+              </>
             )}
+          </span>
 
-            {/* Error banner if API is unreachable */}
-            {apiError && (
-              <div className="compare-error-banner" role="alert">
-                <div className="compare-error-content">
-                  <FiAlertCircle aria-hidden="true" />
-                  <span>{apiError}</span>
-                </div>
-                <button type="button" className="compare-retry-btn" onClick={loadCatalogMeta}>
-                  <FiRefreshCw aria-hidden="true" />
-                  <span>Retry</span>
-                </button>
-              </div>
-            )}
+          <BlurText
+            text="Compare Bikes Head-to-Head"
+            delay={60}
+            animateBy="words"
+            direction="top"
+            className="compare-heading"
+          />
 
-            {/* Controls Bar */}
-            <div className="compare-controls">
-              <div className="compare-controls-left">
-                <span className="compare-count-badge">
-                  <strong>{selectedBikes.length}</strong> / {MAX_SLOTS} bikes selected
-                </span>
+          <p className="compare-subtitle">
+            Pick up to <strong>5 motorcycles</strong> with instant brand &amp; model search. Compare real pricing, engine output, ergonomics, and BikeDex scores side by side.
+          </p>
+        </div>
 
-                <button
-                  type="button"
-                  className="compare-add-btn"
-                  onClick={handleAddSlot}
-                  disabled={slots.length >= MAX_SLOTS}
-                >
-                  <FiPlus aria-hidden="true" />
-                  <span>{slots.length >= MAX_SLOTS ? "Max 5 Bikes" : "Add Bike"}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="compare-clear-btn"
-                  onClick={handleClearAll}
-                  disabled={selectedBikes.length === 0 && slots.length === INITIAL_SLOTS}
-                >
-                  <FiTrash2 aria-hidden="true" />
-                  <span>Clear All</span>
-                </button>
-              </div>
-
+        {/* Optional notice when coming from Discover Compare button */}
+        {externalNotice && (
+          <div className="compare-notice-banner" role="status">
+            <span>{externalNotice}</span>
+            {typeof onClearExternalNotice === "function" && (
               <button
                 type="button"
-                role="switch"
-                aria-checked={highlightBest}
-                className={`highlight-toggle ${highlightBest ? "on" : ""}`}
-                onClick={() => setHighlightBest((prev) => !prev)}
+                className="compare-notice-close"
+                aria-label="Dismiss notice"
+                onClick={onClearExternalNotice}
               >
-                <FiAward aria-hidden="true" />
-                <span>Highlight Best</span>
-                <span className="toggle-track" aria-hidden="true">
-                  <span className="toggle-thumb" />
-                </span>
+                <FiX />
               </button>
-            </div>
-
-            {/* Slots Grid */}
-            <div className={`compare-slots-grid slots-${Math.min(slots.length, 5)}`}>
-              <AnimatePresence initial={false}>
-                {slots.map((slot, index) => (
-                  {
-                    slots.map((slot, index) => (
-                      <BikeSlotSelector
-                        key={slot.id}
-                        slotIndex={index}
-                        bike={slot.bike}
-                        selectedKeys={selectedKeys}
-                        duplicateCountMap={duplicateCountMap}
-                        canRemoveEmpty={slots.length > MIN_SLOTS}
-                        onSelectBike={(chosen) => handleSelectBike(slot.id, chosen)}
-                        onRemoveSlot={() => handleRemoveSlot(slot.id)}
-                        onApiError={(msg) => setApiError(msg)}
-                      />
-                    ))
-                  }
-          </AnimatePresence>
-            </div>
-
-            {/* Comparison Matrix */}
-            {selectedBikes.length === 0 ? (
-              <div className="compare-empty-matrix">
-                <h3>Start Building Your Comparison</h3>
-                <p>
-                  Search a brand like <strong>Kawasaki</strong>, <strong>KTM</strong>, or{" "}
-                  <strong>Royal Enfield</strong> in any slot above to populate specs and scores instantly.
-                </p>
-              </div>
-            ) : (
-              <motion.div
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35 }}
-                className="matrix-card"
-              >
-                <div className="matrix-scroll">
-                  <table className="matrix-table">
-                    <thead>
-                      <tr>
-                        <th className="sticky-col matrix-corner">Specification</th>
-                        {selectedBikes.map((bike) => (
-                          <th key={getBikeKey(bike)} className="matrix-bike-col">
-                            <div className="matrix-head-top">
-                              <span className="matrix-brand">{bike.brand}</span>
-                              <button
-                                type="button"
-                                className="matrix-remove-mini"
-                                aria-label={`Remove ${bike.brand} ${bike.model}`}
-                                onClick={() => {
-                                  const found = slots.find(
-                                    (s) => s.bike && getBikeKey(s.bike) === getBikeKey(bike)
-                                  );
-                                  if (found) handleRemoveSlot(found.id);
-                                }}
-                              >
-                                <FiX />
-                              </button>
-                            </div>
-                            <div className="matrix-model">{bike.model}</div>
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {/* Overview & Price */}
-                      <tr className="matrix-group-row">
-                        <td className="sticky-col" colSpan={selectedBikes.length + 1}>
-                          Overview &amp; Price
-                        </td>
-                      </tr>
-                      {OVERVIEW_ROWS.map((row) => {
-                        const winnerVal = getWinnerValue(row);
-                        return (
-                          <tr key={row.key}>
-                            <td className="sticky-col matrix-label">{row.label}</td>
-                            {selectedBikes.map((bike) => {
-                              const raw = bike[row.key];
-                              const won = isWinner(bike, row, winnerVal);
-                              return (
-                                <td key={getBikeKey(bike)} className={won ? "winner-cell" : ""}>
-                                  {!isPresent(raw) ? (
-                                    <span className="null-val">—</span>
-                                  ) : row.type === "badge" ? (
-                                    <span className="matrix-cat-pill">{raw}</span>
-                                  ) : row.type === "currency" ? (
-                                    <span className="matrix-price">{formatINR(raw)}</span>
-                                  ) : row.type === "overall" ? (
-                                    <span className="matrix-overall">
-                                      <strong>{Number(raw).toFixed(1)}</strong>
-                                      <small> / 10</small>
-                                    </span>
-                                  ) : (
-                                    raw
-                                  )}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        );
-                      })}
-
-                      {/* Engine & Performance */}
-                      <tr className="matrix-group-row">
-                        <td className="sticky-col" colSpan={selectedBikes.length + 1}>
-                          Engine &amp; Performance
-                        </td>
-                      </tr>
-                      {ENGINE_ROWS.map((row) => {
-                        const winnerVal = getWinnerValue(row);
-                        return (
-                          <tr key={row.key}>
-                            <td className="sticky-col matrix-label">{row.label}</td>
-                            {selectedBikes.map((bike) => {
-                              const raw = bike[row.key];
-                              const won = isWinner(bike, row, winnerVal);
-                              return (
-                                <td key={getBikeKey(bike)} className={won ? "winner-cell" : ""}>
-                                  {!isPresent(raw) ? (
-                                    <span className="null-val">—</span>
-                                  ) : (
-                                    <>
-                                      <strong>{formatNumber(raw, row.decimals)}</strong>{" "}
-                                      <span className="matrix-unit">{row.unit}</span>
-                                    </>
-                                  )}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        );
-                      })}
-
-                      {/* Dimensions & Ergonomics */}
-                      <tr className="matrix-group-row">
-                        <td className="sticky-col" colSpan={selectedBikes.length + 1}>
-                          Dimensions &amp; Ergonomics
-                        </td>
-                      </tr>
-                      {DIMENSION_ROWS.map((row) => {
-                        const winnerVal = getWinnerValue(row);
-                        return (
-                          <tr key={row.key}>
-                            <td className="sticky-col matrix-label">{row.label}</td>
-                            {selectedBikes.map((bike) => {
-                              const raw = bike[row.key];
-                              const won = isWinner(bike, row, winnerVal);
-                              return (
-                                <td key={getBikeKey(bike)} className={won ? "winner-cell" : ""}>
-                                  {!isPresent(raw) ? (
-                                    <span className="null-val">—</span>
-                                  ) : row.type === "text" ? (
-                                    raw
-                                  ) : (
-                                    <>
-                                      <strong>{formatNumber(raw, row.decimals)}</strong>{" "}
-                                      <span className="matrix-unit">{row.unit}</span>
-                                    </>
-                                  )}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        );
-                      })}
-
-                      {/* BikeDex Scores */}
-                      <tr className="matrix-group-row">
-                        <td className="sticky-col" colSpan={selectedBikes.length + 1}>
-                          BikeDex Scores (1–10)
-                        </td>
-                      </tr>
-                      {SCORE_ROWS.map((row) => {
-                        const winnerVal = getWinnerValue(row);
-                        return (
-                          <tr key={row.key}>
-                            <td className="sticky-col matrix-label">{row.label}</td>
-                            {selectedBikes.map((bike) => {
-                              const raw = bike[row.key];
-                              const valid = isPresent(raw) && Number.isFinite(Number(raw));
-                              const num = valid ? Number(raw) : 0;
-                              const pct = Math.min(100, Math.max(0, (num / 10) * 100));
-                              const won = isWinner(bike, row, winnerVal);
-
-                              return (
-                                <td key={getBikeKey(bike)} className={won ? "winner-cell" : ""}>
-                                  {!valid ? (
-                                    <span className="null-val">—</span>
-                                  ) : (
-                                    <div className="matrix-score-cell">
-                                      <div className="matrix-score-meta">
-                                        <strong>{Number.isInteger(num) ? num : num.toFixed(1)}</strong>
-                                        <span>/10</span>
-                                      </div>
-                                      <div className="matrix-score-track">
-                                        <motion.div
-                                          className="matrix-score-fill"
-                                          initial={{ width: 0 }}
-                                          animate={{ width: `${pct}%` }}
-                                          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                                          style={{ background: row.color }}
-                                        />
-                                      </div>
-                                    </div>
-                                  )}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </motion.div>
             )}
           </div>
-        </section>
-      );
-    }
+        )}
+
+        {/* Error banner if API is unreachable */}
+        {apiError && (
+          <div className="compare-error-banner" role="alert">
+            <div className="compare-error-content">
+              <FiAlertCircle aria-hidden="true" />
+              <span>{apiError}</span>
+            </div>
+            <button type="button" className="compare-retry-btn" onClick={loadCatalogMeta}>
+              <FiRefreshCw aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+          </div>
+        )}
+
+        {/* Controls Bar */}
+        <div className="compare-controls">
+          <div className="compare-controls-left">
+            <span className="compare-count-badge">
+              <strong>{selectedBikes.length}</strong> / {MAX_SLOTS} bikes selected
+            </span>
+
+            <button
+              type="button"
+              className="compare-add-btn"
+              onClick={handleAddSlot}
+              disabled={slots.length >= MAX_SLOTS}
+            >
+              <FiPlus aria-hidden="true" />
+              <span>{slots.length >= MAX_SLOTS ? "Max 5 Bikes" : "Add Bike"}</span>
+            </button>
+
+            <button
+              type="button"
+              className="compare-clear-btn"
+              onClick={handleClearAll}
+              disabled={selectedBikes.length === 0 && slots.length === INITIAL_SLOTS}
+            >
+              <FiTrash2 aria-hidden="true" />
+              <span>Clear All</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={highlightBest}
+            className={`highlight-toggle ${highlightBest ? "on" : ""}`}
+            onClick={() => setHighlightBest((prev) => !prev)}
+          >
+            <FiAward aria-hidden="true" />
+            <span>Highlight Best</span>
+            <span className="toggle-track" aria-hidden="true">
+              <span className="toggle-thumb" />
+            </span>
+          </button>
+        </div>
+
+        {/* Slots Grid */}
+        <div className={`compare-slots-grid slots-${Math.min(slots.length, 5)}`}>
+          <AnimatePresence initial={false}>
+            {slots.map((slot, index) => (
+              <BikeSlotSelector
+                key={slot.id}
+                slotIndex={index}
+                bike={slot.bike}
+                selectedKeys={selectedKeys}
+                duplicateCountMap={duplicateCountMap}
+                canRemoveEmpty={slots.length > MIN_SLOTS}
+                onSelectBike={(chosen) => handleSelectBike(slot.id, chosen)}
+                onRemoveSlot={() => handleRemoveSlot(slot.id)}
+                onApiError={(msg) => setApiError(msg)}
+              />
+            ))}
+          </AnimatePresence>
+        </div>
+
+        {/* Comparison Matrix */}
+        {selectedBikes.length === 0 ? (
+          <div className="compare-empty-matrix">
+            <h3>Start Building Your Comparison</h3>
+            <p>
+              Search a brand like <strong>Kawasaki</strong>, <strong>KTM</strong>, or{" "}
+              <strong>Royal Enfield</strong> in any slot above to populate specs and scores instantly.
+            </p>
+          </div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            className="matrix-card"
+          >
+            <div className="matrix-scroll">
+              <table className="matrix-table">
+                <thead>
+                  <tr>
+                    <th className="sticky-col matrix-corner">Specification</th>
+                    {selectedBikes.map((bike) => (
+                      <th key={getBikeKey(bike)} className="matrix-bike-col">
+                        <div className="matrix-head-top">
+                          <span className="matrix-brand">{bike.brand}</span>
+                          <button
+                            type="button"
+                            className="matrix-remove-mini"
+                            aria-label={`Remove ${bike.brand} ${bike.model}`}
+                            onClick={() => {
+                              const found = slots.find(
+                                (s) => s.bike && getBikeKey(s.bike) === getBikeKey(bike)
+                              );
+                              if (found) handleRemoveSlot(found.id);
+                            }}
+                          >
+                            <FiX />
+                          </button>
+                        </div>
+                        <div className="matrix-model">{bike.model}</div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {/* Overview & Price */}
+                  <tr className="matrix-group-row">
+                    <td className="sticky-col" colSpan={selectedBikes.length + 1}>
+                      Overview &amp; Price
+                    </td>
+                  </tr>
+                  {OVERVIEW_ROWS.map((row) => {
+                    const winnerVal = getWinnerValue(row);
+                    return (
+                      <tr key={row.key}>
+                        <td className="sticky-col matrix-label">{row.label}</td>
+                        {selectedBikes.map((bike) => {
+                          const raw = bike[row.key];
+                          const won = isWinner(bike, row, winnerVal);
+                          return (
+                            <td key={getBikeKey(bike)} className={won ? "winner-cell" : ""}>
+                              {!isPresent(raw) ? (
+                                <span className="null-val">—</span>
+                              ) : row.type === "badge" ? (
+                                <span className="matrix-cat-pill">{raw}</span>
+                              ) : row.type === "currency" ? (
+                                <span className="matrix-price">{formatINR(raw)}</span>
+                              ) : row.type === "overall" ? (
+                                <span className="matrix-overall">
+                                  <strong>{Number(raw).toFixed(1)}</strong>
+                                  <small> / 10</small>
+                                </span>
+                              ) : (
+                                raw
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+
+                  {/* Engine & Performance */}
+                  <tr className="matrix-group-row">
+                    <td className="sticky-col" colSpan={selectedBikes.length + 1}>
+                      Engine &amp; Performance
+                    </td>
+                  </tr>
+                  {ENGINE_ROWS.map((row) => {
+                    const winnerVal = getWinnerValue(row);
+                    return (
+                      <tr key={row.key}>
+                        <td className="sticky-col matrix-label">{row.label}</td>
+                        {selectedBikes.map((bike) => {
+                          const raw = bike[row.key];
+                          const won = isWinner(bike, row, winnerVal);
+                          return (
+                            <td key={getBikeKey(bike)} className={won ? "winner-cell" : ""}>
+                              {!isPresent(raw) ? (
+                                <span className="null-val">—</span>
+                              ) : (
+                                <>
+                                  <strong>{formatNumber(raw, row.decimals)}</strong>{" "}
+                                  <span className="matrix-unit">{row.unit}</span>
+                                </>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+
+                  {/* Dimensions & Ergonomics */}
+                  <tr className="matrix-group-row">
+                    <td className="sticky-col" colSpan={selectedBikes.length + 1}>
+                      Dimensions &amp; Ergonomics
+                    </td>
+                  </tr>
+                  {DIMENSION_ROWS.map((row) => {
+                    const winnerVal = getWinnerValue(row);
+                    return (
+                      <tr key={row.key}>
+                        <td className="sticky-col matrix-label">{row.label}</td>
+                        {selectedBikes.map((bike) => {
+                          const raw = bike[row.key];
+                          const won = isWinner(bike, row, winnerVal);
+                          return (
+                            <td key={getBikeKey(bike)} className={won ? "winner-cell" : ""}>
+                              {!isPresent(raw) ? (
+                                <span className="null-val">—</span>
+                              ) : row.type === "text" ? (
+                                raw
+                              ) : (
+                                <>
+                                  <strong>{formatNumber(raw, row.decimals)}</strong>{" "}
+                                  <span className="matrix-unit">{row.unit}</span>
+                                </>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+
+                  {/* BikeDex Scores */}
+                  <tr className="matrix-group-row">
+                    <td className="sticky-col" colSpan={selectedBikes.length + 1}>
+                      BikeDex Scores (1–10)
+                    </td>
+                  </tr>
+                  {SCORE_ROWS.map((row) => {
+                    const winnerVal = getWinnerValue(row);
+                    return (
+                      <tr key={row.key}>
+                        <td className="sticky-col matrix-label">{row.label}</td>
+                        {selectedBikes.map((bike) => {
+                          const raw = bike[row.key];
+                          const valid = isPresent(raw) && Number.isFinite(Number(raw));
+                          const num = valid ? Number(raw) : 0;
+                          const pct = Math.min(100, Math.max(0, (num / 10) * 100));
+                          const won = isWinner(bike, row, winnerVal);
+
+                          return (
+                            <td key={getBikeKey(bike)} className={won ? "winner-cell" : ""}>
+                              {!valid ? (
+                                <span className="null-val">—</span>
+                              ) : (
+                                <div className="matrix-score-cell">
+                                  <div className="matrix-score-meta">
+                                    <strong>{Number.isInteger(num) ? num : num.toFixed(1)}</strong>
+                                    <span>/10</span>
+                                  </div>
+                                  <div className="matrix-score-track">
+                                    <motion.div
+                                      className="matrix-score-fill"
+                                      initial={{ width: 0 }}
+                                      animate={{ width: `${pct}%` }}
+                                      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                                      style={{ background: row.color }}
+                                    />
+                                  </div>
+                                </div>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </motion.div>
+        )}
+      </div>
+    </section>
+  );
+}
 
 export default Compare;
