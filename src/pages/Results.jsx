@@ -11,6 +11,7 @@ import {
   FiSliders,
   FiAlertCircle,
   FiTrendingUp,
+  FiRefreshCw,
 } from "react-icons/fi";
 import BlurText from "../components/BlurText/BlurText";
 import CountUp from "../components/CountUp/CountUp";
@@ -37,7 +38,10 @@ function getDifficultyTone(score) {
 function Results({
   results = [],
   formData,
-  source = "local",
+  source = "api",
+  error = null,
+  emptyMessage = "",
+  onRetry,
   onEditPreferences,
   onRelaxFilters,
 }) {
@@ -122,7 +126,7 @@ function Results({
       <div className="results-hero">
         <span className="results-eyebrow">
           <FiTrendingUp aria-hidden="true" />
-          Personalized Matches • {source === "api" ? "Live ML Engine" : "Local Dataset Preview"}
+          Personalized Matches • {source === "api" ? "Live ML Engine" : "BikeDex Engine"}
         </span>
 
         <BlurText
@@ -168,7 +172,34 @@ function Results({
         </button>
       </div>
 
-      {results.length === 0 ? (
+      {error ? (
+        /* Error State */
+        <motion.div
+          className="results-empty-state results-error-state"
+          role="alert"
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+        >
+          <div className="empty-icon-wrap error-icon-wrap" aria-hidden="true">
+            <FiAlertCircle />
+          </div>
+          <h3>Couldn&apos;t Connect to Recommendation Engine</h3>
+          <p>{error}</p>
+          <div className="empty-actions">
+            {typeof onRetry === "function" && (
+              <button type="button" className="relax-filters-btn" onClick={onRetry}>
+                <FiRefreshCw aria-hidden="true" />
+                <span>Retry</span>
+              </button>
+            )}
+            <button type="button" className="edit-prefs-btn secondary" onClick={onEditPreferences}>
+              <FiEdit2 aria-hidden="true" />
+              <span>Edit Preferences</span>
+            </button>
+          </div>
+        </motion.div>
+      ) : results.length === 0 ? (
         /* Empty State */
         <motion.div
           className="results-empty-state"
@@ -181,6 +212,7 @@ function Results({
           </div>
           <h3>No Exact Matches Found</h3>
           <p>
+            {emptyMessage ? `${emptyMessage} ` : ""}
             Your current combination of budget ({formatINR(formData.budget_inr)}), height (
             {formData.rider_height_cm} cm), category ({activeCategoryLabel})
             {activeBrandsLabel ? `, and brands (${activeBrandsLabel})` : ""} is a little too strict.
@@ -270,7 +302,7 @@ function Results({
 
                         <div className="match-badge">
                           <CountUp
-                            from={Math.max(40, Math.floor(bike.match_score - 15))}
+                            from={bike.match_score > 15 ? Math.floor(bike.match_score - 15) : 0}
                             to={bike.match_score}
                             duration={0.9}
                             className="match-number"

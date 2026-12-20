@@ -72,7 +72,9 @@ function Questionnaire() {
   const [view, setView] = useState("form");
   const [loadingMsgIndex, setLoadingMsgIndex] = useState(0);
   const [results, setResults] = useState([]);
-  const [dataSource, setDataSource] = useState("local");
+  const [apiMessage, setApiMessage] = useState("");
+  const [apiError, setApiError] = useState(null);
+  const [dataSource, setDataSource] = useState("api");
 
   const scrollToSection = () => {
     if (sectionRef.current) {
@@ -113,6 +115,8 @@ function Questionnaire() {
   const runMatching = async (targetFormData = formData) => {
     setView("loading");
     setLoadingMsgIndex(0);
+    setApiError(null);
+    setApiMessage("");
     scrollToSection();
 
     const interval = setInterval(() => {
@@ -126,17 +130,21 @@ function Questionnaire() {
 
     try {
       const [response] = await Promise.all([
-        fetchRecommendations(payload, {
-          ridingPosture: targetFormData.riding_posture,
-        }),
+        fetchRecommendations(payload),
         minDelayPromise,
       ]);
 
       setResults(response.results || []);
-      setDataSource(response.source || "local");
+      setApiMessage(response.message || "");
+      setDataSource(response.source || "api");
     } catch (error) {
+      await minDelayPromise;
       console.error("Failed to fetch recommendations:", error);
       setResults([]);
+      setApiError(
+        error?.message ||
+          "Could not connect to the BikeDex ML backend. Please make sure the server is running and try again."
+      );
     } finally {
       clearInterval(interval);
       setView("results");
@@ -270,6 +278,9 @@ function Questionnaire() {
               results={results}
               formData={formData}
               source={dataSource}
+              error={apiError}
+              emptyMessage={apiMessage}
+              onRetry={() => runMatching(formData)}
               onEditPreferences={handleEditPreferences}
               onRelaxFilters={handleRelaxFilters}
             />

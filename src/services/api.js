@@ -1,5 +1,3 @@
-import bikeDatasetCsv from "../assets/final_BikeDex_dataset.csv?raw";
-
 export const POSTURE_OPTIONS = [
   {
     value: "Upright",
@@ -71,29 +69,13 @@ export const INDIAN_BRANDS = [
   { value: "Zontes", label: "Zontes" },
   { value: "Brixton Motorcycles", label: "Brixton Motorcycles" },
   { value: "Moto Guzzi", label: "Moto Guzzi" },
-  { value: "Moto", label: "Moto Morini" },
-  { value: "QJ", label: "QJ Motor" },
+  { value: "Moto Morini", label: "Moto Morini" },
+  { value: "QJ Motor", label: "QJ Motor" },
 ];
 
-const CATEGORY_ALIAS_MAP = {
-  street: ["street", "street bike"],
-  sports: ["sports", "sports bike", "sport", "sport bike"],
-  super: ["super", "super bike", "superbike"],
-  commuter: ["commuter"],
-  cruiser: ["cruiser"],
-  adventure: ["adventure"],
-  scrambler: ["scrambler"],
-  "cafe racer": ["cafe racer"],
-  tourer: ["tourer"],
-};
-
-const OWNERSHIP_TEXT_TO_SCORE = {
-  easy: 2,
-  medium: 5,
-  hard: 8,
-};
-
-const API_BASE_URL = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000")
+  .trim()
+  .replace(/\/+$/, "");
 
 /**
  * Format an INR amount cleanly using Indian numbering (e.g., ₹1,60,000).
@@ -128,7 +110,7 @@ export function normalizeOwnershipDifficulty(rawValue) {
 }
 
 /**
- * Build the exact JSON payload expected by the BikeDex ML backend (`recommend_bikes_v2`).
+ * Build the exact JSON payload expected by the BikeDex ML backend (`POST /api/recommend`).
  */
 export function buildRecommendationPayload(formData) {
   const preferredCategory =
@@ -140,6 +122,9 @@ export function buildRecommendationPayload(formData) {
     max_budget: Number(formData.budget_inr) || 160000,
     rider_height_cm: Number(formData.rider_height_cm) || 170,
     preferred_category: preferredCategory,
+    preferred_brands: Array.isArray(formData.preferred_brands)
+      ? formData.preferred_brands
+      : [],
     target_profile: {
       city_score: Number(formData.priorities?.city_score ?? 7),
       highway_score: Number(formData.priorities?.highway_score ?? 6),
@@ -150,211 +135,8 @@ export function buildRecommendationPayload(formData) {
       pillion_comfort_score: Number(formData.priorities?.pillion_comfort_score ?? 6),
       ownership_difficulty: Number(formData.ownership_difficulty ?? 3),
     },
-    preferred_brands: Array.isArray(formData.preferred_brands)
-      ? formData.preferred_brands
-      : [],
     top_n: 6,
   };
-}
-
-/**
- * Parse a single CSV line safely (handles quoted fields).
- */
-function parseCsvLine(line) {
-  const result = [];
-  let current = "";
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i += 1;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === "," && !inQuotes) {
-      result.push(current.trim());
-      current = "";
-    } else {
-      current += ch;
-    }
-  }
-  result.push(current.trim());
-  return result;
-}
-
-let cachedDataset = null;
-
-function getLocalDataset() {
-  if (cachedDataset) return cachedDataset;
-
-  const lines = bikeDatasetCsv
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  if (lines.length < 2) {
-    cachedDataset = [];
-    return cachedDataset;
-  }
-
-  const headers = parseCsvLine(lines[0]);
-
-  cachedDataset = lines.slice(1).map((line, index) => {
-    const values = parseCsvLine(line);
-    const row = {};
-    headers.forEach((header, idx) => {
-      row[header] = values[idx] ?? "";
-    });
-
-    const ownershipText = String(row.ownership_difficulty || "Medium").toLowerCase();
-    const ownershipNumeric = OWNERSHIP_TEXT_TO_SCORE[ownershipText] ?? 5;
-
-    return {
-      id: `${row.brand}-${row.model}-${index}`.toLowerCase().replace(/\s+/g, "-"),
-      brand: row.brand,
-      model: row.model,
-      category: row.category,
-      price_inr: Number(row.price_inr) || 0,
-      seat_height_mm: Number(row.seat_height_mm) || 0,
-      weight_kg: Number(row.weight_kg) || 0,
-      ground_clearance_mm: Number(row.ground_clearance_mm) || 0,
-      fuel_tank_l: Number(row.fuel_tank_l) || 0,
-      engine_cc: Number(row.engine_cc) || 0,
-      power_bhp: Number(row.power_bhp) || 0,
-      torque_nm: Number(row.torque_nm) || 0,
-      top_speed_kmph: Number(row.top_speed_kmph) || 0,
-      mileage_kmpl: Number(row.mileage_kmpl) || 0,
-      riding_posture: row.riding_posture || "Upright",
-      beginner_friendly: Number(row.beginner_friendly) || 5,
-      city_score: Number(row.city_score) || 5,
-      highway_score: Number(row.highway_score) || 5,
-      touring_score: Number(row.touring_score) || 5,
-      offroad_score: Number(row.offroad_score) || 5,
-      pillion_comfort_score: Number(row.pillion_comfort_score) || 5,
-      maintenance_score: Number(row.maintenance_score) || 5,
-      ownership_difficulty: ownershipNumeric,
-      ownership_difficulty_label: row.ownership_difficulty || "Medium",
-      effective_seat_height_score: Number(row.effective_seat_height_score) || 7,
-      recommended_min_height_cm: Number(row.recommended_min_height_cm) || 160,
-      price_segment: row.price_segment || "",
-      overall_score: Number(row.overall_score) || 7,
-    };
-  });
-
-  return cachedDataset;
-}
-
-function categoryMatches(bikeCategory, preferredCategory) {
-  if (!preferredCategory || preferredCategory === "Any") return true;
-  const bikeNorm = String(bikeCategory || "").trim().toLowerCase();
-  const prefNorm = String(preferredCategory).trim().toLowerCase();
-  if (bikeNorm === prefNorm) return true;
-  const aliases = CATEGORY_ALIAS_MAP[prefNorm] || [prefNorm];
-  return aliases.includes(bikeNorm);
-}
-
-/**
- * Local cosine-similarity + weighted distance fallback recommender
- * powered by `src/assets/final_BikeDex_dataset.csv` when VITE_API_URL is unset or offline.
- */
-export function computeLocalRecommendations(payload, ridingPosture = null) {
-  const dataset = getLocalDataset();
-  const maxBudget = Number(payload.max_budget) || 160000;
-  const riderHeight = Number(payload.rider_height_cm) || 170;
-  const preferredCategory = payload.preferred_category;
-  const preferredBrands = (payload.preferred_brands || []).map((b) =>
-    String(b).trim().toLowerCase()
-  );
-  const topN = Number(payload.top_n) || 6;
-  const target = payload.target_profile || {};
-
-  // Strict filters matching the ML backend contract
-  const candidates = dataset.filter((bike) => {
-    if (bike.price_inr > maxBudget) return false;
-    if (riderHeight < bike.recommended_min_height_cm - 2) return false;
-    if (!categoryMatches(bike.category, preferredCategory)) return false;
-    if (
-      preferredBrands.length > 0 &&
-      !preferredBrands.includes(bike.brand.toLowerCase())
-    ) {
-      return false;
-    }
-    return true;
-  });
-
-  const keys = [
-    { key: "city_score", weight: 1.2 },
-    { key: "highway_score", weight: 1.1 },
-    { key: "touring_score", weight: 1.0 },
-    { key: "offroad_score", weight: 1.0 },
-    { key: "beginner_friendly", weight: 1.1 },
-    { key: "maintenance_score", weight: 1.0 },
-    { key: "pillion_comfort_score", weight: 0.9 },
-    { key: "ownership_difficulty", weight: 0.9 },
-  ];
-
-  const scored = candidates.map((bike) => {
-    let dot = 0;
-    let magBike = 0;
-    let magTarget = 0;
-    let absDiffSum = 0;
-    let totalWeight = 0;
-
-    for (const { key, weight } of keys) {
-      const bVal = Number(bike[key] ?? 5);
-      const tVal = Number(target[key] ?? 5);
-      dot += weight * bVal * tVal;
-      magBike += weight * bVal * bVal;
-      magTarget += weight * tVal * tVal;
-      absDiffSum += weight * Math.abs(bVal - tVal);
-      totalWeight += weight;
-    }
-
-    const cosine =
-      magBike > 0 && magTarget > 0 ? dot / (Math.sqrt(magBike) * Math.sqrt(magTarget)) : 0;
-    const proximity = Math.max(0, 1 - absDiffSum / (totalWeight * 9));
-    let rawScore = cosine * 0.62 + proximity * 0.38;
-
-    // Gentle posture affinity boost if rider explicitly picked a posture
-    if (
-      ridingPosture &&
-      String(bike.riding_posture).toLowerCase() === String(ridingPosture).toLowerCase()
-    ) {
-      rawScore += 0.03;
-    }
-
-    const matchScore = Math.min(99.4, Math.max(62.0, rawScore * 100));
-
-    // Blend a nuanced 1-decimal overall score (dataset CSV stores integer overall_score)
-    const compositeOverall =
-      (bike.city_score +
-        bike.highway_score +
-        bike.touring_score +
-        bike.offroad_score +
-        bike.beginner_friendly +
-        bike.maintenance_score +
-        bike.pillion_comfort_score) /
-      7;
-    const refinedOverall = Number(
-      Math.min(9.9, Math.max(5.0, bike.overall_score * 0.55 + compositeOverall * 0.45)).toFixed(1)
-    );
-
-    return {
-      ...bike,
-      match_score: Number(matchScore.toFixed(1)),
-      overall_score: refinedOverall,
-    };
-  });
-
-  scored.sort((a, b) => {
-    if (b.match_score !== a.match_score) return b.match_score - a.match_score;
-    return b.overall_score - a.overall_score;
-  });
-
-  return scored.slice(0, topN);
 }
 
 /**
@@ -362,8 +144,7 @@ export function computeLocalRecommendations(payload, ridingPosture = null) {
  */
 function normalizeBikeResult(bike, idx) {
   const ownership = normalizeOwnershipDifficulty(bike.ownership_difficulty);
-  const rawMatch = Number(bike.match_score ?? 0);
-  const matchScore = rawMatch <= 1 && rawMatch > 0 ? rawMatch * 100 : rawMatch;
+  const matchScore = Number(Number(bike.match_score ?? 0).toFixed(1));
 
   return {
     id:
@@ -375,10 +156,11 @@ function normalizeBikeResult(bike, idx) {
     price_inr: Number(bike.price_inr) || 0,
     seat_height_mm: Number(bike.seat_height_mm) || 0,
     recommended_min_height_cm: Number(bike.recommended_min_height_cm) || 0,
+    price_segment: bike.price_segment || "",
     riding_posture: bike.riding_posture || "Upright",
     ownership_difficulty: ownership.score,
     ownership_difficulty_label: ownership.label,
-    match_score: Number(matchScore.toFixed(1)),
+    match_score: matchScore,
     overall_score: Number(Number(bike.overall_score ?? 0).toFixed(1)),
     city_score: Number(bike.city_score ?? 0),
     highway_score: Number(bike.highway_score ?? 0),
@@ -398,60 +180,66 @@ function normalizeBikeResult(bike, idx) {
 }
 
 /**
- * Fetch recommendations from `${VITE_API_URL}/recommend` when configured,
- * falling back seamlessly to the local 293-bike BikeDex dataset when offline or unset.
+ * Fetch real ML recommendations from `${VITE_API_URL || 'http://127.0.0.1:8000'}/api/recommend`.
+ * Throws a descriptive Error if the backend cannot be reached or returns an error status.
  */
-export async function fetchRecommendations(
-  payload,
-  { ridingPosture = null, timeoutMs = 6000, useFallbackOnError = true } = {}
-) {
-  if (API_BASE_URL) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+export async function fetchRecommendations(payload, { timeoutMs = 10000 } = {}) {
+  const endpoint = `${API_BASE_URL}/api/recommend`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-    try {
-      const response = await fetch(`${API_BASE_URL}/recommend`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
-
-      clearTimeout(timer);
-
-      if (!response.ok) {
-        throw new Error(`API returned status ${response.status}`);
-      }
-
-      const data = await response.json();
-      const rawList = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.recommendations)
-          ? data.recommendations
-          : Array.isArray(data?.results)
-            ? data.results
-            : [];
-
-      return {
-        results: rawList.map(normalizeBikeResult),
-        source: "api",
-        payload,
-      };
-    } catch (error) {
-      clearTimeout(timer);
-      if (!useFallbackOnError) {
-        throw error;
-      }
-      console.warn("BikeDex API unavailable, using local dataset fallback:", error.message);
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    clearTimeout(timer);
+    if (err?.name === "AbortError") {
+      throw new Error(
+        `Request timed out after ${Math.round(timeoutMs / 1000)}s while contacting ${endpoint}. Please ensure the BikeDex API server is running and try again.`,
+        { cause: err }
+      );
     }
+    throw new Error(
+      `Unable to reach the BikeDex recommendation server at ${endpoint}. Start the FastAPI backend and click Retry.`,
+      { cause: err }
+    );
   }
 
-  const localResults = computeLocalRecommendations(payload, ridingPosture);
+  clearTimeout(timer);
+
+  if (!response.ok) {
+    let detail = `Server returned status ${response.status}.`;
+    try {
+      const errBody = await response.json();
+      if (errBody?.detail) {
+        detail = typeof errBody.detail === "string" ? errBody.detail : detail;
+      }
+    } catch {
+      // Ignore non-JSON error bodies
+    }
+    throw new Error(detail);
+  }
+
+  const data = await response.json();
+  const rawList = Array.isArray(data)
+    ? data
+    : Array.isArray(data?.results)
+      ? data.results
+      : Array.isArray(data?.recommendations)
+        ? data.recommendations
+        : [];
+
   return {
-    results: localResults,
-    source: "local",
+    results: rawList.map(normalizeBikeResult),
+    message: !Array.isArray(data) && typeof data?.message === "string" ? data.message : "",
+    source: "api",
     payload,
   };
 }
@@ -472,4 +260,3 @@ export function buildRelaxedFormData(formData) {
     preferred_brands: [],
   };
 }
-

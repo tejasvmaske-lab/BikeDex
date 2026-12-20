@@ -596,6 +596,10 @@
   gap: 14px;
 }
 
+.results-empty-state.results-error-state {
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
 .empty-icon-wrap {
   width: 58px;
   height: 58px;
@@ -607,6 +611,12 @@
   color: #ff8533;
   background: rgba(255, 107, 0, 0.14);
   border: 1px solid rgba(255, 107, 0, 0.4);
+}
+
+.empty-icon-wrap.error-icon-wrap {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.45);
 }
 
 .results-empty-state h3 {
