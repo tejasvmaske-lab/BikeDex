@@ -245,6 +245,98 @@ export async function fetchRecommendations(payload, { timeoutMs = 10000 } = {}) 
 }
 
 /**
+ * Fetch all bikes from `GET /api/bikes` for fast client-side caching.
+ */
+export async function fetchAllBikes({ timeoutMs = 10000 } = {}) {
+  const endpoint = `${API_BASE_URL}/api/bikes`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let response;
+  try {
+    response = await fetch(endpoint, { signal: controller.signal });
+  } catch (err) {
+    clearTimeout(timer);
+    throw new Error(
+      `Unable to reach ${endpoint}. Ensure the BikeDex FastAPI backend is running.`,
+      { cause: err }
+    );
+  }
+  clearTimeout(timer);
+
+  if (!response.ok) {
+    throw new Error(`Server returned status ${response.status} from ${endpoint}.`);
+  }
+
+  const data = await response.json();
+  return {
+    bikes: Array.isArray(data) ? data : Array.isArray(data?.bikes) ? data.bikes : [],
+    source: data?.source || "supabase",
+  };
+}
+
+/**
+ * Search unique matching brand names via `GET /api/bikes/brands?q=`.
+ */
+export async function fetchBrands(query = "", { signal } = {}) {
+  const params = new URLSearchParams();
+  if (query.trim()) params.set("q", query.trim());
+  const endpoint = `${API_BASE_URL}/api/bikes/brands${params.toString() ? `?${params}` : ""}`;
+
+  let response;
+  try {
+    response = await fetch(endpoint, { signal });
+  } catch (err) {
+    if (err?.name === "AbortError") throw err;
+    throw new Error(
+      `Unable to load brands from ${endpoint}. Start the FastAPI backend and retry.`,
+      { cause: err }
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(`Server returned status ${response.status} while searching brands.`);
+  }
+
+  const data = await response.json();
+  return {
+    brands: Array.isArray(data) ? data : Array.isArray(data?.brands) ? data.brands : [],
+    source: data?.source || "supabase",
+  };
+}
+
+/**
+ * Search matching models via `GET /api/bikes/models?brand=&q=`.
+ */
+export async function fetchModels(brand = "", query = "", { signal } = {}) {
+  const params = new URLSearchParams();
+  if (brand.trim()) params.set("brand", brand.trim());
+  if (query.trim()) params.set("q", query.trim());
+  const endpoint = `${API_BASE_URL}/api/bikes/models${params.toString() ? `?${params}` : ""}`;
+
+  let response;
+  try {
+    response = await fetch(endpoint, { signal });
+  } catch (err) {
+    if (err?.name === "AbortError") throw err;
+    throw new Error(
+      `Unable to load models from ${endpoint}. Start the FastAPI backend and retry.`,
+      { cause: err }
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(`Server returned status ${response.status} while searching models.`);
+  }
+
+  const data = await response.json();
+  return {
+    models: Array.isArray(data) ? data : Array.isArray(data?.models) ? data.models : [],
+    source: data?.source || "supabase",
+  };
+}
+
+/**
  * Create a relaxed version of the current filter state for empty-state recovery.
  */
 export function buildRelaxedFormData(formData) {

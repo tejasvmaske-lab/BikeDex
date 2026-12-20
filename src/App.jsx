@@ -7,6 +7,7 @@ import HowItWorks from "../src/pages/HowItWorks";
 import Trust from "../src/pages/Trust";
 import Footer from "../src/pages/Footer";
 import Questionnaire from "./pages/Questionnaire";
+import Compare from "./pages/Compare";
 import ElasticSlider from "./components/ElasticSlider/ElasticSlider";
 
 function App() {
@@ -18,6 +19,7 @@ function App() {
       <HowItWorks />
       <Trust />
       <Questionnaire />
+      <Compare />
       <Footer />
     </>
   );
