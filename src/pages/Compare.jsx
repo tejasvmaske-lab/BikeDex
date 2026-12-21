@@ -316,21 +316,27 @@ function BikeSlotSelector({
         exit={{ opacity: 0, scale: 0.94 }}
         className="cmp-slot cmp-slot-filled"
       >
-        <div className="cmp-slot-top">
-          <span className="cmp-slot-index">Bike {slotIndex + 1}</span>
-          <button
-            type="button"
-            className="cmp-slot-remove"
-            onClick={onRemoveSlot}
-            aria-label={`Remove ${bike.brand} ${bike.model}`}
-            title="Remove bike"
-          >
-            <FiX />
-          </button>
-        </div>
+        <div className="cmp-filled-top">
+          <div className="cmp-slot-top">
+            <span className="cmp-slot-index">Bike {slotIndex + 1}</span>
+            <button
+              type="button"
+              className="cmp-slot-remove"
+              onClick={onRemoveSlot}
+              aria-label={`Remove ${bike.brand} ${bike.model}`}
+              title="Remove bike"
+            >
+              <FiX />
+            </button>
+          </div>
 
-        <div className="cmp-filled-brand">{bike.brand}</div>
-        <h4 className="cmp-filled-model">{bike.model}</h4>
+          <div className="cmp-filled-brand" title={bike.brand || ""}>
+            {bike.brand || "—"}
+          </div>
+          <h4 className="cmp-filled-model" title={bike.model || ""}>
+            {bike.model || "—"}
+          </h4>
+        </div>
 
         <div className="cmp-filled-meta">
           <span className="cmp-filled-cat">{bike.category || "—"}</span>
@@ -1037,13 +1043,21 @@ function Compare({
                           />
 
                           <div className="matrix-bike-meta">
-                            <span className="matrix-brand">{bike.brand || "—"}</span>
-                            <div className="matrix-model">{bike.model || "—"}</div>
-                            <span className="matrix-cat-pill matrix-header-cat">
-                              {isPresent(bike.category) ? bike.category : "—"}
-                            </span>
-                            <div className="matrix-header-price">
-                              {formatPriceRange(bike)}
+                            <div className="matrix-bike-titles">
+                              <span className="matrix-brand" title={bike.brand || ""}>
+                                {bike.brand || "—"}
+                              </span>
+                              <div className="matrix-model" title={bike.model || ""}>
+                                {bike.model || "—"}
+                              </div>
+                            </div>
+                            <div className="matrix-bike-bottom">
+                              <span className="matrix-cat-pill matrix-header-cat">
+                                {isPresent(bike.category) ? bike.category : "—"}
+                              </span>
+                              <div className="matrix-header-price">
+                                {formatPriceRange(bike)}
+                              </div>
                             </div>
                           </div>
                         </div>
